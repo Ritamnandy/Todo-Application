@@ -1,0 +1,123 @@
+import 'package:client/features/todos/models/todo_model.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:client/app/theme/app_colors.dart';
+import 'package:client/app/theme/app_text_styles.dart';
+import 'package:client/core/utils/date_utils.dart';
+import 'package:client/core/widgets/animated_entrance.dart';
+import 'package:client/core/widgets/app_card.dart';
+
+import 'package:client/features/todos/providers/todo_provider.dart';
+import 'package:client/features/todos/widgets/priority_chip.dart';
+import 'package:provider/provider.dart';
+
+/// A single todo item displayed in lists.
+class TodoItem extends StatelessWidget {
+  const TodoItem({super.key, required this.todo});
+
+  final Todo todo;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.read<TodoProvider>();
+    final colorScheme = Theme.of(context).colorScheme;
+    final isOverdue = todo.isOverdue;
+
+    return AnimatedEntrance(
+      child: AppCard(
+        color: colorScheme.surface,
+        margin: const EdgeInsets.only(bottom: 12),
+        onTap: () => context.push('/todos/${todo.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Checkbox(
+                value: todo.isCompleted,
+                onChanged: (_) => provider.toggleTodo(todo.id),
+                activeColor: colorScheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            todo.title,
+                            style: AppTextStyles.bodyLarge(context).copyWith(
+                              fontWeight: FontWeight.w600,
+                              decoration: todo.isCompleted
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              color: todo.isCompleted
+                                  ? colorScheme.onSurfaceVariant
+                                  : colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        if (isOverdue)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              'Overdue',
+                              style: AppTextStyles.labelSmall(context).copyWith(
+                                color: AppColors.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        StatusChip(status: todo.status),
+                        const SizedBox(width: 8),
+                        PriorityChip(priority: todo.priority),
+                        const Spacer(),
+                        if (todo.dueDate != null) ...[
+                          Icon(
+                            Icons.event_outlined,
+                            size: 16,
+                            color: isOverdue
+                                ? AppColors.error
+                                : colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${AppDateUtils.formatDate(todo.dueDate!)}'
+                            '${todo.dueTime != null ? ' • ${todo.dueTime}' : ''}',
+                            style: AppTextStyles.labelSmall(context).copyWith(
+                              color: isOverdue
+                                  ? AppColors.error
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                icon: const Icon(Icons.more_vert),
+                onPressed: () => context.push('/todos/${todo.id}'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
