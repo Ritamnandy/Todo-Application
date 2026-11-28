@@ -10,13 +10,13 @@ class ThemeProvider extends ChangeNotifier {
   static const _themeModeKey = 'theme_mode';
 
   SharedPreferences? _prefs;
-  ThemeMode _themeMode = ThemeMode.light;
+  ThemeMode _themeMode = ThemeMode.dark;
 
   ThemeMode get themeMode => _themeMode;
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
-    final index = _prefs!.getInt(_themeModeKey) ?? ThemeMode.light.index;
+    final index = _prefs!.getInt(_themeModeKey) ?? ThemeMode.dark.index;
     _themeMode = ThemeMode.values[index];
     notifyListeners();
   }

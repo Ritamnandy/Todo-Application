@@ -6,6 +6,7 @@ import 'package:client/core/widgets/app_button.dart';
 import 'package:client/core/widgets/app_text_field.dart';
 import 'package:client/core/widgets/app_snackbar.dart';
 import 'package:client/features/auth/providers/auth_provider.dart';
+import 'package:client/features/auth/widgets/auth_page_layout.dart';
 import 'package:provider/provider.dart';
 
 /// Reset password screen — sets a new password after a reset request.
@@ -74,101 +75,105 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Reset password',
-                    style: AppTextStyles.headlineLarge(context),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Enter the reset token from your email and choose a new password',
-                    style: AppTextStyles.bodyMedium(context).copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      body: AuthPageLayout(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Reset password',
+                      style: AppTextStyles.headlineLarge(context),
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  AppTextField(
-                    controller: _tokenController,
-                    label: 'Reset token',
-                    textInputAction: TextInputAction.next,
-                    validator: Validators.required,
-                  ),
-                  const SizedBox(height: 16),
-                  AppTextField(
-                    controller: _newPasswordController,
-                    label: 'New password',
-                    hint: '••••••••',
-                    obscureText: _obscureNewPassword,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) => Validators.password(value),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureNewPassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () => setState(
-                        () => _obscureNewPassword = !_obscureNewPassword,
+                    const SizedBox(height: 8),
+                    Text(
+                      'Enter the reset token from your email and choose a new password',
+                      style: AppTextStyles.bodyMedium(context).copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  AppTextField(
-                    controller: _confirmPasswordController,
-                    label: 'Confirm new password',
-                    hint: '••••••••',
-                    obscureText: _obscureConfirmPassword,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _submit(),
-                    validator: (value) => Validators.confirmPassword(
-                      value,
-                      _newPasswordController.text,
+                    const SizedBox(height: 32),
+                    AppTextField(
+                      controller: _tokenController,
+                      label: 'Reset token',
+                      textInputAction: TextInputAction.next,
+                      validator: Validators.required,
                     ),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureConfirmPassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () => setState(
-                        () =>
-                            _obscureConfirmPassword = !_obscureConfirmPassword,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  AppButton(
-                    text: 'Reset password',
-                    onPressed: _submit,
-                    isLoading: isLoading,
-                    fullWidth: true,
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Remember your password? ',
-                        style: AppTextStyles.bodyMedium(context).copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    const SizedBox(height: 16),
+                    AppTextField(
+                      controller: _newPasswordController,
+                      label: 'New password',
+                      hint: '••••••••',
+                      obscureText: _obscureNewPassword,
+                      textInputAction: TextInputAction.next,
+                      validator: (value) => Validators.password(value),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureNewPassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () => setState(
+                          () => _obscureNewPassword = !_obscureNewPassword,
                         ),
                       ),
-                      TextButton(
-                        onPressed: () => context.go('/login'),
-                        child: const Text('Sign in'),
+                    ),
+                    const SizedBox(height: 16),
+                    AppTextField(
+                      controller: _confirmPasswordController,
+                      label: 'Confirm new password',
+                      hint: '••••••••',
+                      obscureText: _obscureConfirmPassword,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _submit(),
+                      validator: (value) => Validators.confirmPassword(
+                        value,
+                        _newPasswordController.text,
                       ),
-                    ],
-                  ),
-                ],
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureConfirmPassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () => setState(
+                          () => _obscureConfirmPassword =
+                              !_obscureConfirmPassword,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    AppButton(
+                      text: 'Reset password',
+                      onPressed: _submit,
+                      isLoading: isLoading,
+                      fullWidth: true,
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Remember your password? ',
+                          style: AppTextStyles.bodyMedium(context).copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => context.go('/login'),
+                          child: const Text('Sign in'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -179,42 +184,44 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   Widget _buildSuccess(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.lock_outline,
-                  size: 72,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Password reset',
-                  style: AppTextStyles.headlineLarge(context),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Your password has been changed successfully',
-                  style: AppTextStyles.bodyMedium(context).copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+      body: AuthPageLayout(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.lock_outline,
+                    size: 72,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                AppButton(
-                  text: 'Back to sign in',
-                  onPressed: () {
-                    context.read<AuthProvider>().resetResetFlow();
-                    context.go('/login');
-                  },
-                  fullWidth: true,
-                ),
-              ],
+                  const SizedBox(height: 24),
+                  Text(
+                    'Password reset',
+                    style: AppTextStyles.headlineLarge(context),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Your password has been changed successfully',
+                    style: AppTextStyles.bodyMedium(context).copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 32),
+                  AppButton(
+                    text: 'Back to sign in',
+                    onPressed: () {
+                      context.read<AuthProvider>().resetResetFlow();
+                      context.go('/login');
+                    },
+                    fullWidth: true,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

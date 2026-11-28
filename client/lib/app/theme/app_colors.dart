@@ -9,11 +9,11 @@ class AppColors {
   // ---------------------------------------------------------------------------
   // Brand
   // ---------------------------------------------------------------------------
-  static const Color primary = Color(0xFF6D4AFF); // vivid violet
-  static const Color primaryDark = Color(0xFF5430E0);
-  static const Color primaryLight = Color(0xFF9B83FF);
-  static const Color secondary = Color(0xFF06B6D4); // fresh cyan
-  static const Color accent = Color(0xFFFF6B9D); // soft pink highlight
+  static const Color primary = Color(0xFFE85D55);
+  static const Color primaryDark = Color(0xFFC74640);
+  static const Color primaryLight = Color(0xFFFF8A80);
+  static const Color secondary = Color(0xFFA9CF89);
+  static const Color accent = Color(0xFFFF9C78);
 
   // ---------------------------------------------------------------------------
   // Status
@@ -29,19 +29,19 @@ class AppColors {
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF6D4AFF), Color(0xFF3B82F6)],
+    colors: [Color(0xFFFF8275), Color(0xFFE85D55)],
   );
 
   static const LinearGradient accentGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF06B6D4), Color(0xFF6D4AFF)],
+    colors: [Color(0xFFA9CF89), Color(0xFF66BFC0)],
   );
 
   static const LinearGradient warmGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFF6B9D), Color(0xFFFFA06B)],
+    colors: [Color(0xFFFF8275), Color(0xFFE85D55)],
   );
 
   // ---------------------------------------------------------------------------
@@ -56,28 +56,28 @@ class AppColors {
   static const Color lightOutlineVariant = Color(0xFFEBECF4);
   static const Color lightOnPrimary = Color(0xFFFFFFFF);
   static const Color lightOnSecondary = Color(0xFFFFFFFF);
-  static const Color lightPrimaryContainer = Color(0xFFEDE9FF);
-  static const Color lightSecondaryContainer = Color(0xFFD9F6FC);
-  static const Color lightShadow = Color(0x146D4AFF); // soft tinted shadow
+  static const Color lightPrimaryContainer = Color(0xFFFCE5E2);
+  static const Color lightSecondaryContainer = Color(0xFFEAF4E0);
+  static const Color lightShadow = Color(0x14E85D55);
   static const Color lightGlass = Color(0xB3FFFFFF); // frosted card overlay
 
   // ---------------------------------------------------------------------------
   // Dark theme
   // ---------------------------------------------------------------------------
-  static const Color darkBackground = Color(0xFF0B0B14);
-  static const Color darkSurface = Color(0xFF14141F);
-  static const Color darkSurfaceVariant = Color(0xFF1D1D2B);
-  static const Color darkSurfaceElevated = Color(0xFF252536); // dialogs, sheets
-  static const Color darkOnSurface = Color(0xFFF4F4FB);
-  static const Color darkOnSurfaceVariant = Color(0xFF9D9FB5);
-  static const Color darkOutline = Color(0xFF3A3B50);
-  static const Color darkOutlineVariant = Color(0xFF26273A);
-  static const Color darkPrimary = Color(0xFF9B83FF);
-  static const Color darkOnPrimary = Color(0xFF1A0B5C);
-  static const Color darkSecondary = Color(0xFF3DD6EE);
-  static const Color darkOnSecondary = Color(0xFF00363F);
-  static const Color darkPrimaryContainer = Color(0xFF2E2468);
-  static const Color darkSecondaryContainer = Color(0xFF0E3A45);
+  static const Color darkBackground = Color(0xFF272C36);
+  static const Color darkSurface = Color(0xFF303642);
+  static const Color darkSurfaceVariant = Color(0xFF3A414D);
+  static const Color darkSurfaceElevated = Color(0xFF414957);
+  static const Color darkOnSurface = Color(0xFFF4F5F7);
+  static const Color darkOnSurfaceVariant = Color(0xFFADB4C0);
+  static const Color darkOutline = Color(0xFF4A5260);
+  static const Color darkOutlineVariant = Color(0xFF3B424E);
+  static const Color darkPrimary = Color(0xFFFF7B70);
+  static const Color darkOnPrimary = Color(0xFF321714);
+  static const Color darkSecondary = Color(0xFFB7D995);
+  static const Color darkOnSecondary = Color(0xFF1C2A16);
+  static const Color darkPrimaryContainer = Color(0xFF58333A);
+  static const Color darkSecondaryContainer = Color(0xFF34452F);
   static const Color darkShadow = Color(0x66000000);
   static const Color darkGlass = Color(0x99191A2A); // frosted card overlay
 

@@ -4,6 +4,7 @@ import 'package:client/app/theme/app_text_styles.dart';
 import 'package:client/core/widgets/app_button.dart';
 import 'package:client/core/widgets/app_snackbar.dart';
 import 'package:client/features/auth/providers/auth_provider.dart';
+import 'package:client/features/auth/widgets/auth_page_layout.dart';
 import 'package:provider/provider.dart';
 
 /// Email verification screen.
@@ -74,60 +75,62 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     final isLoading = auth.isLoading;
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.email_outlined,
-                  size: 72,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Verify your email',
-                  style: AppTextStyles.headlineLarge(context),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Enter the verification code sent to $email',
-                  style: AppTextStyles.bodyMedium(context).copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+      body: AuthPageLayout(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.email_outlined,
+                    size: 72,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                TextField(
-                  controller: _otpController,
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _verify(),
-                  decoration: const InputDecoration(
-                    labelText: 'Verification code',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Verify your email',
+                    style: AppTextStyles.headlineLarge(context),
+                    textAlign: TextAlign.center,
                   ),
-                ),
-                const SizedBox(height: 16),
-                AppButton(
-                  text: 'Verify email',
-                  onPressed: isLoading ? null : _verify,
-                  isLoading: isLoading,
-                  fullWidth: true,
-                ),
-                const SizedBox(height: 16),
-                AppButton(
-                  text: 'Resend verification email',
-                  onPressed: _isResending || isLoading ? null : _resend,
-                  isLoading: _isResending,
-                  variant: AppButtonVariant.outlined,
-                  fullWidth: true,
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Text(
+                    'Enter the verification code sent to $email',
+                    style: AppTextStyles.bodyMedium(context).copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 32),
+                  TextField(
+                    controller: _otpController,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _verify(),
+                    decoration: const InputDecoration(
+                      labelText: 'Verification code',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    text: 'Verify email',
+                    onPressed: isLoading ? null : _verify,
+                    isLoading: isLoading,
+                    fullWidth: true,
+                  ),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    text: 'Resend verification email',
+                    onPressed: _isResending || isLoading ? null : _resend,
+                    isLoading: _isResending,
+                    variant: AppButtonVariant.outlined,
+                    fullWidth: true,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

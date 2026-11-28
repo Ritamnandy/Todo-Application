@@ -10,6 +10,7 @@ void main() {
     dotenv.loadFromString(envString: 'API_BASE_URL=http://test.local');
     await tester.pumpWidget(applyProviders(child: const MyApp()));
     await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
 
     expect(find.byType(MyApp), findsOneWidget);
   });
