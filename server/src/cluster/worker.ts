@@ -22,6 +22,7 @@ export async function runWorker (): Promise<void>
 
         const forceTimer = setTimeout( () =>
         {
+            console.log('server stop!!!');
             logger.error( `Worker ${ process.pid } forced exit after timeout` );
             process.exit( 1 );
         }, serverConfig.shutdownTimeoutMs );
@@ -76,11 +77,14 @@ export async function runWorker (): Promise<void>
 
         server.listen( serverConfig.port, () =>
         {
+            console.log('server running!!!');
+            
             process.send?.( READY_MESSAGE );
         } );
 
         server.on( "error", ( err ) =>
         {
+            console.log('server stop!!!');
             logger.error( `Server error: ${ err }` );
             void shutdown( "server error", 1 );
         } );
