@@ -1,4 +1,3 @@
-import 'package:client/app/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AiAgentLogo extends StatelessWidget {
@@ -15,16 +14,22 @@ class AiAgentLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: AppColors.aiAgentGradient,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colorScheme.primary, colorScheme.secondary],
+        ),
         borderRadius: circular ? null : BorderRadius.circular(size * 0.3),
         shape: circular ? BoxShape.circle : BoxShape.rectangle,
         boxShadow: [
           BoxShadow(
-            color: AppColors.aiAgentGreen.withValues(alpha: 0.24),
+            color: colorScheme.primary.withValues(alpha: 0.24),
             blurRadius: size * 0.45,
             offset: Offset(0, size * 0.15),
           ),
@@ -32,8 +37,8 @@ class AiAgentLogo extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: Icon(
-        Icons.spa_rounded,
-        color: Colors.white,
+        Icons.auto_awesome_outlined,
+        color: colorScheme.onPrimary,
         size: iconSize ?? size * 0.52,
       ),
     );

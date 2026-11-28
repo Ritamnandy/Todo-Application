@@ -8,7 +8,6 @@ import 'package:client/core/widgets/app_empty_state.dart';
 import 'package:client/core/widgets/animated_entrance.dart';
 import 'package:client/features/auth/providers/auth_provider.dart';
 import 'package:client/features/home/providers/home_provider.dart';
-import 'package:client/features/todos/models/todo_model.dart';
 import 'package:client/features/todos/providers/todo_provider.dart';
 import 'package:client/features/todos/widgets/todo_item.dart';
 import 'package:provider/provider.dart';
@@ -58,14 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final userName = auth.user?.fullName.split(' ').first ?? 'there';
     final stats = home.stats;
-    final activeTodos = todos.todos
-        .where(
-          (todo) =>
-              todo.status == TodoStatus.pending ||
-              todo.status == TodoStatus.inProgress,
-        )
-        .take(3)
-        .toList();
+    final activeTodos = todos.ongoingTodos.take(3).toList();
     final upcomingTodos = todos.todos
         .where(
           (t) =>

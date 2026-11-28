@@ -73,8 +73,24 @@ class Todo {
 
   bool get isCompleted => status == TodoStatus.completed;
 
-  /// True when the due date has passed and the task is not completed.
-  bool get isOverdue => AppDateUtils.isOverdue(dueDate, isCompleted);
+  /// True when the due date or due time has passed and the task is not completed.
+  bool get isOverdue {
+    if (dueDate == null || isCompleted) return false;
+    if (AppDateUtils.isOverdue(dueDate, isCompleted)) return true;
+    if (!AppDateUtils.isToday(dueDate!)) return false;
+
+    final time = dueTimeOfDay;
+    if (time == null) return false;
+
+    final deadline = DateTime(
+      dueDate!.year,
+      dueDate!.month,
+      dueDate!.day,
+      time.hour,
+      time.minute,
+    );
+    return DateTime.now().isAfter(deadline);
+  }
 
   /// True when the task is due today.
   bool get isDueToday {

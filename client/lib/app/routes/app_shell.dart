@@ -72,10 +72,10 @@ class AppShell extends StatelessWidget {
               _routes.length,
               (index) => BottomBarItem(
                 icon: index == 2
-                    ? const AiAgentLogo(size: 24, iconSize: 14)
+                    ? const AiAgentLogo(size: 24, iconSize: 13)
                     : FaIcon(_icons[index]),
                 selectedIcon: index == 2
-                    ? const AiAgentLogo(size: 24, iconSize: 14)
+                    ? const AiAgentLogo(size: 24, iconSize: 13)
                     : FaIcon(_icons[index], size: 20),
                 label: Text(_labels[index]),
                 selected: index == selectedIndex,

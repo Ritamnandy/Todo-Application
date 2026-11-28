@@ -130,7 +130,7 @@ class _ChatInputState extends State<ChatInput> {
               padding: const EdgeInsets.fromLTRB(16, 12, 14, 10),
               child: Row(
                 children: [
-                  AiAgentLogo(size: 24, iconSize: 13),
+                  const AiAgentLogo(size: 24, iconSize: 13),
                   const SizedBox(width: 9),
                   Text(
                     'AI Agent',

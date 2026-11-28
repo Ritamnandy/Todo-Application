@@ -4,8 +4,8 @@ import 'package:client/features/ai_chat/providers/ai_chat_provider.dart';
 import 'package:client/features/ai_chat/widgets/chat_input.dart';
 import 'package:client/features/ai_chat/widgets/message_bubble.dart';
 import 'package:client/features/ai_chat/widgets/suggested_prompt_chip.dart';
-import 'package:client/features/ai_chat/widgets/ai_agent_logo.dart';
 import 'package:client/features/ai_chat/widgets/ai_typing_indicator.dart';
+import 'package:client/features/ai_chat/widgets/ai_agent_logo.dart';
 import 'package:provider/provider.dart';
 
 /// AI assistant chat screen.
@@ -51,7 +51,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
           titleSpacing: 16,
           title: Row(
             children: [
-              const AiAgentLogo(size: 38, iconSize: 20),
+              const AiAgentLogo(size: 38, iconSize: 20, circular: false),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -138,6 +138,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 AiAgentLogo(
                   size: compact ? 52 : 64,
                   iconSize: compact ? 26 : 32,
+                  circular: false,
                 ),
                 SizedBox(height: compact ? 10 : 18),
                 Text(

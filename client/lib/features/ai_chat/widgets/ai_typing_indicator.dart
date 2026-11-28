@@ -31,7 +31,7 @@ class _AiTypingIndicatorState extends State<AiTypingIndicator>
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
         children: [
-          const AiAgentLogo(size: 32, iconSize: 16, circular: true),
+          const AiAgentLogo(size: 32, iconSize: 16),
           const SizedBox(width: 8),
           Semantics(
             label: 'AI is typing',

@@ -11,6 +11,7 @@ Todo _makeTodo({
   TodoStatus status = TodoStatus.pending,
   TodoPriority priority = TodoPriority.medium,
   DateTime? dueDate,
+  String? dueTime,
 }) {
   return Todo(
     id: id,
@@ -18,6 +19,7 @@ Todo _makeTodo({
     priority: priority,
     status: status,
     dueDate: dueDate,
+    dueTime: dueTime,
     createdAt: DateTime.now(),
     updatedAt: DateTime.now(),
     userId: 'user-1',
@@ -162,6 +164,30 @@ void main() {
       expect(provider.completedCount, 1);
       expect(provider.pendingCount, 1);
       expect(provider.inProgressCount, 1);
+    });
+
+    test('ongoing todos excludes overdue tasks', () async {
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+
+      service.seed([
+        _makeTodo(id: '1', status: TodoStatus.pending, dueDate: yesterday),
+        _makeTodo(
+          id: '2',
+          status: TodoStatus.inProgress,
+          dueDate: DateTime.now(),
+          dueTime: '00:00',
+        ),
+        _makeTodo(
+          id: '3',
+          status: TodoStatus.pending,
+          dueDate: tomorrow,
+          dueTime: '23:59',
+        ),
+      ]);
+      await provider.loadTodos();
+
+      expect(provider.ongoingTodos.map((todo) => todo.id), ['3']);
     });
   });
 }

@@ -26,7 +26,7 @@ class MessageBubble extends StatelessWidget {
             : MainAxisAlignment.start,
         children: [
           if (!isUser) ...[
-            const AiAgentLogo(size: 32, iconSize: 15, circular: true),
+            const AiAgentLogo(size: 32, iconSize: 15),
             const SizedBox(width: 8),
           ],
           ConstrainedBox(

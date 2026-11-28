@@ -38,6 +38,14 @@ class TodoProvider extends ChangeNotifier {
       _todos.where((t) => t.status == TodoStatus.pending).length;
   int get inProgressCount =>
       _todos.where((t) => t.status == TodoStatus.inProgress).length;
+  List<Todo> get ongoingTodos => _todos
+      .where(
+        (t) =>
+            !t.isOverdue &&
+            (t.status == TodoStatus.pending ||
+                t.status == TodoStatus.inProgress),
+      )
+      .toList(growable: false);
   int get overdueCount => _todos.where((t) => t.isOverdue).length;
   int get todayCount => _todos.where((t) => t.isDueToday).length;
   int get upcomingCount => _todos.where((t) {
