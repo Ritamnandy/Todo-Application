@@ -62,6 +62,8 @@ class StatusChip extends StatelessWidget {
         color = AppColors.primary;
       case TodoStatus.pending:
         color = AppColors.warning;
+      case TodoStatus.cancelled:
+        color = Theme.of(context).colorScheme.onSurfaceVariant;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

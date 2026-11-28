@@ -1,9 +1,7 @@
 # TodoAI API Guide
 
-This document describes the HTTP API calls made by the Flutter client. It is
-based on the client services and models in `lib/`; no backend implementation is
-included in this workspace. The server should return the response shapes shown
-below for the client to parse them correctly.
+This document describes the HTTP API implemented in `server/` and called by the
+Flutter client in `client/lib/`.
 
 ## Connection and headers
 
@@ -14,7 +12,8 @@ host access). Override it at build or run time with:
 flutter run --dart-define=API_BASE_URL=https://api.example.com
 ```
 
-All requests use JSON. The client sends:
+Requests use JSON except for the profile-image upload, which uses multipart
+form data. The client sends:
 
 ```http
 Accept: application/json
@@ -43,16 +42,20 @@ For an Android emulator, use `http://10.0.2.2:3000` instead of localhost.
 
 | Method | Path | Purpose | Request body/query |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/auth/register` | Create an account | `fullName`, `email`, `password` |
+| `POST` | `/api/v1/auth/register` | Start account registration and send OTP | `fullName`, `email`, `password` |
+| `POST` | `/api/v1/auth/verify` | Verify registration OTP and sign in | `email`, `otp` |
+| `POST` | `/api/v1/auth/resend-otp` | Resend registration OTP | `email` |
 | `POST` | `/api/v1/auth/login` | Sign in | `email`, `password` |
 | `POST` | `/api/v1/auth/google` | Verify native Google sign-in and create app session | `idToken` |
 | `POST` | `/api/v1/auth/forgot-password` | Request password reset | `email` |
-| `POST` | `/api/v1/auth/reset-password` | Set a new password | `email`, `newPassword`, `confirmPassword`, optional `token` |
-| `POST` | `/api/v1/auth/refresh` | Refresh session tokens | `refreshToken` |
-| `POST` | `/api/v1/auth/logout` | End server session | none |
-| `GET` | `/api/v1/auth/me` | Get current user | none |
-| `GET` | `/api/v1/todos` | List tasks | optional filters in query |
-| `GET` | `/api/v1/todos/{id}` | Get one task | none |
+| `POST` | `/api/v1/auth/reset-password` | Set a new password | `token`, `password` |
+| `POST` | `/api/v1/auth/refreshtoken` | Refresh session tokens | `refreshToken` |
+| `DELETE` | `/api/v1/auth/logout` | End server session | none |
+| `GET` | `/api/v1/users/me` | Get current user | none |
+| `PATCH` | `/api/v1/users/me` | Update profile name | `fullName` |
+| `POST` | `/api/v1/users/me/profile-image` | Upload profile image | multipart `profileImage` |
+| `GET` | `/api/v1/todos/all` | List all tasks | none |
+| `GET` | `/api/v1/todos` | Filter and page tasks | supported filters in query |
 | `POST` | `/api/v1/todos` | Create a task | task fields |
 | `PATCH` | `/api/v1/todos/{id}` | Partially update a task | task fields to update |
 | `DELETE` | `/api/v1/todos/{id}` | Delete a task | none |
@@ -77,37 +80,43 @@ curl -X POST "$BASE_URL/api/v1/auth/login" \
   -d '{"email":"alex@example.com","password":"change-me"}'
 ```
 
-Register and login responses are parsed as an authentication result:
+Registration returns an accepted message and requires email verification.
+Verification and login return the standard response envelope with this
+authentication payload under `data`:
 
 ```json
 {
-  "user": {
+  "success": true,
+  "data": {
     "id": "user-123",
-    "fullName": "Alex Morgan",
+    "name": "Alex Morgan",
     "email": "alex@example.com",
-    "avatarUrl": null,
-    "createdAt": "2026-11-23T10:30:00.000Z",
-    "emailVerified": true
-  },
-  "accessToken": "<access-token>",
-  "refreshToken": "<refresh-token>"
+    "avatar": null,
+    "accessToken": "<access-token>",
+    "refreshToken": "<refresh-token>"
+  }
 }
 ```
 
-For compatibility, the client also accepts `id` as `_id`, `fullName` as
-`name`, and `accessToken` as `token`. It stores the access and refresh tokens
-locally.
+The client stores the access and refresh tokens locally.
+
+### Verify email
+
+```sh
+curl -X POST "$BASE_URL/api/v1/auth/verify" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alex@example.com","otp":"123456"}'
+```
 
 ### Current user
 
 ```sh
-curl "$BASE_URL/api/v1/auth/me" \
+curl "$BASE_URL/api/v1/users/me" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H 'Accept: application/json'
 ```
 
-The response is a user object directly (not wrapped in a `user` property), with
-the same fields shown above.
+The user profile is in the standard response envelope's `data` property.
 
 ### Google sign-in
 
@@ -173,9 +182,9 @@ curl -X POST "$BASE_URL/api/v1/auth/forgot-password" \
 
 curl -X POST "$BASE_URL/api/v1/auth/reset-password" \
   -H 'Content-Type: application/json' \
-  -d '{"email":"alex@example.com","newPassword":"new-password","confirmPassword":"new-password","token":"<optional-reset-token>"}'
+  -d '{"token":"<reset-token>","password":"new-password"}'
 
-curl -X POST "$BASE_URL/api/v1/auth/logout" \
+curl -X DELETE "$BASE_URL/api/v1/auth/logout" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -186,13 +195,13 @@ server request fails.
 ### Refresh tokens
 
 ```sh
-curl -X POST "$BASE_URL/api/v1/auth/refresh" \
+curl -X POST "$BASE_URL/api/v1/auth/refreshtoken" \
   -H 'Content-Type: application/json' \
   -d '{"refreshToken":"<refresh-token>"}'
 ```
 
-The response uses the authentication-result shape. The client reads the refresh
-token from secure storage and saves the returned tokens.
+The envelope's `data` contains the new `accessToken` and `refreshToken`. The
+client saves those tokens and loads the profile from `/api/v1/users/me`.
 
 ## Tasks
 
@@ -205,22 +214,21 @@ token from secure storage and saves the returned tokens.
   "description": "Review the final slides",
   "priority": "medium",
   "status": "pending",
-  "dueDate": "2026-11-24",
-  "dueTime": "14:30",
+  "dueAt": "2026-11-24T14:30:00.000Z",
   "createdAt": "2026-11-23T10:30:00.000Z",
   "updatedAt": "2026-11-23T10:30:00.000Z",
   "userId": "user-123"
 }
 ```
 
-`id` may be returned as `_id`. Priority values are `low`, `medium`, and
-`high`. Status values are `pending`, `in_progress`, and `completed`. Dates use
-`YYYY-MM-DD`; times use 24-hour `HH:mm` format.
+Priority values are `low`, `medium`, and `high`. Status values are `pending`,
+`in_progress`, `completed`, and `cancelled`. `dueAt` is an ISO datetime or
+`null`.
 
 ### List tasks
 
 ```sh
-curl "$BASE_URL/api/v1/todos?status=pending&priority=high&search=demo&sort=dueDate" \
+curl "$BASE_URL/api/v1/todos?status=pending&priority=high&q=demo&page=1&pageSize=20&sortBy=dueAt&sortOrder=asc" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -228,24 +236,24 @@ All query parameters are optional:
 
 | Parameter | Values/use |
 | --- | --- |
-| `status` | `pending`, `in_progress`, or `completed` |
+| `status` | `pending`, `in_progress`, `completed`, or `cancelled` |
 | `priority` | `low`, `medium`, or `high` |
-| `search` | Matches title and/or description |
-| `sort` | `none` (default order), `dueDate`, or `priority` |
+| `q` | Matches title and/or description |
+| `dueBefore`, `dueAfter` | ISO datetime bounds |
+| `page`, `pageSize` | Page number and size (maximum 100) |
+| `sortBy`, `sortOrder` | `createdAt`, `updatedAt`, `dueAt`, or `title`; `asc` or `desc` |
 
-The client expects a JSON array of task objects. Pagination or a wrapped array
-such as `{ "data": [...] }` is not currently handled.
+The filtered endpoint returns the task array in `data` with pagination
+metadata. The client loads all records from `/api/v1/todos/all` and applies
+the app's filters locally.
 
 ### Get, create, update, and delete
 
 ```sh
-curl "$BASE_URL/api/v1/todos/task-123" \
-  -H "Authorization: Bearer $ACCESS_TOKEN"
-
 curl -X POST "$BASE_URL/api/v1/todos" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"title":"Prepare the demo","description":"Review slides","priority":"medium","dueDate":"2026-11-24","dueTime":"14:30"}'
+  -d '{"title":"Prepare the demo","description":"Review slides","priority":"medium","dueAt":"2026-11-24T14:30:00.000Z"}'
 
 curl -X PATCH "$BASE_URL/api/v1/todos/task-123" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
@@ -256,10 +264,10 @@ curl -X DELETE "$BASE_URL/api/v1/todos/task-123" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
-Get/create/update return one task object directly. Delete response content is
-ignored by the client. For `PATCH`, omitted fields are left unchanged. The
-current client omits null fields, so it cannot use this request model to clear
-an existing optional description, due date, or due time.
+Create/update return a task under `data`; delete returns the standard envelope.
+There is no individual `GET /todos/{id}` route, so the client resolves details
+from `/todos/all`. For `PATCH`, omitted fields are left unchanged; nullable
+`description` and `dueAt` can be set to `null` to clear them.
 
 ## AI assistant
 
@@ -270,16 +278,8 @@ curl -X POST "$BASE_URL/api/v1/ai/chat" \
   -d '{"message":"Show my pending tasks"}'
 ```
 
-The client accepts either response key:
-
 ```json
-{ "response": "You have three pending tasks." }
-```
-
-or:
-
-```json
-{ "message": "You have three pending tasks." }
+{ "success": true, "data": { "message": "You have three pending tasks." } }
 ```
 
 The selected value must be a non-empty string. The Flutter app sends the

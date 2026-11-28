@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:client/core/auth/oauth_callback_handler.dart';
+import 'package:client/core/oauth/oauth_callback_handler.dart';
 import 'package:client/core/errors/app_exception.dart';
 import 'package:client/core/storage/secure_storage.dart';
 import 'package:client/features/auth/models/auth_result.dart';
@@ -145,9 +145,8 @@ void main() {
       service.mockResetPassword = () async {};
 
       await provider.resetPassword(
-        email: 'test@example.com',
-        newPassword: 'newPassword123',
-        confirmPassword: 'newPassword123',
+        token: 'reset-token',
+        password: 'newPassword123',
       );
 
       expect(provider.isPasswordReset, isTrue);
@@ -188,8 +187,8 @@ void main() {
       expect(provider.isAuthenticated, isFalse);
     });
 
-    test('register success authenticates', () async {
-      service.mockRegister = () async => _kAuthResult;
+    test('register sends OTP and verification authenticates', () async {
+      service.mockRegister = () async {};
 
       await provider.register(
         fullName: 'Test User',
@@ -197,7 +196,14 @@ void main() {
         password: 'password123',
       );
 
+      expect(provider.isAuthenticated, isFalse);
+      expect(provider.pendingVerificationEmail, 'test@example.com');
+
+      service.mockVerifyEmail = () async => _kAuthResult;
+      await provider.verifyEmail(email: 'test@example.com', otp: '123456');
+
       expect(provider.isAuthenticated, isTrue);
+      expect(provider.pendingVerificationEmail, isNull);
     });
   });
 }

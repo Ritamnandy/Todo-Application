@@ -91,16 +91,24 @@ class FakeTodoService extends TodoService {
       throw AppException(type: AppErrorType.server, message: 'Not found');
     }
     final dueTime = request.dueTime;
-    final updated = _todos[index].copyWith(
-      title: request.title ?? _todos[index].title,
-      description: request.description ?? _todos[index].description,
-      priority: request.priority ?? _todos[index].priority,
-      status: request.status ?? _todos[index].status,
-      dueDate: request.dueDate ?? _todos[index].dueDate,
-      dueTime: dueTime == null
-          ? _todos[index].dueTime
+    final current = _todos[index];
+    final updated = Todo(
+      id: current.id,
+      title: request.title ?? current.title,
+      description: request.clearDescription
+          ? null
+          : request.description ?? current.description,
+      priority: request.priority ?? current.priority,
+      status: request.status ?? current.status,
+      dueDate: request.clearDueAt ? null : request.dueDate ?? current.dueDate,
+      dueTime: request.clearDueAt
+          ? null
+          : dueTime == null
+          ? current.dueTime
           : '${dueTime.hour.toString().padLeft(2, '0')}:${dueTime.minute.toString().padLeft(2, '0')}',
       updatedAt: DateTime.now(),
+      createdAt: current.createdAt,
+      userId: current.userId,
     );
     _todos[index] = updated;
     return updated;

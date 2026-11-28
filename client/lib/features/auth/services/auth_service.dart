@@ -29,16 +29,15 @@ class AuthService {
   }
 
   /// Registers a new account.
-  Future<AuthResult> register({
+  Future<void> register({
     required String fullName,
     required String email,
     required String password,
   }) async {
-    final response = await dioClient.post(
+    await dioClient.post(
       ApiEndpoints.register,
       data: {'fullName': fullName, 'email': email, 'password': password},
     );
-    return _handleAuthResponse(response.data);
   }
 
   /// Verifies a sign-up email using the emailed one-time password.
@@ -72,29 +71,30 @@ class AuthService {
     await dioClient.post(ApiEndpoints.forgotPassword, data: {'email': email});
   }
 
-  /// Resets the password. [token] is optional and provided when the reset
-  /// link flow requires it.
+  /// Resets the password using the token sent in the reset link.
   Future<void> resetPassword({
-    required String email,
-    required String newPassword,
-    required String confirmPassword,
-    String? token,
+    required String token,
+    required String password,
   }) async {
-    final body = <String, dynamic>{
-      'email': email,
-      'newPassword': newPassword,
-      'confirmPassword': confirmPassword,
-    };
-    if (token != null) body['token'] = token;
-    await dioClient.post(ApiEndpoints.resetPassword, data: body);
+    await dioClient.post(
+      ApiEndpoints.resetPassword,
+      data: {'token': token, 'password': password},
+    );
   }
 
   /// Fetches the profile of the currently authenticated user.
   Future<UserModel> getMe() async {
     final response = await dioClient.get(ApiEndpoints.me);
-    return UserModel.fromJson(
-      (response.data as Map?)?.cast<String, dynamic>() ?? const {},
+    return _parseUserResponse(response.data);
+  }
+
+  /// Updates the authenticated user's profile name.
+  Future<UserModel> updateProfile({required String fullName}) async {
+    final response = await dioClient.patch(
+      ApiEndpoints.updateProfile,
+      data: {'fullName': fullName},
     );
+    return _parseUserResponse(response.data);
   }
 
   /// Uploads a new profile image and returns the updated user profile.
@@ -114,12 +114,7 @@ class AuthService {
         receiveTimeout: const Duration(minutes: 2),
       ),
     );
-    final responseJson = (response.data as Map?)?.cast<String, dynamic>() ??
-        const <String, dynamic>{};
-    final userJson = responseJson['data'] is Map
-        ? (responseJson['data'] as Map).cast<String, dynamic>()
-        : responseJson;
-    return UserModel.fromJson(userJson);
+    return _parseUserResponse(response.data);
   }
 
   /// Refreshes the access token using the stored refresh token.
@@ -128,13 +123,13 @@ class AuthService {
       ApiEndpoints.refresh,
       data: {'refreshToken': await secureStorage.readRefreshToken()},
     );
-    return _handleAuthResponse(response.data);
+    return _handleAuthResponse(response.data, requireUser: false);
   }
 
   /// Calls the logout endpoint and clears local credentials.
   Future<void> logout() async {
     try {
-      await dioClient.post(ApiEndpoints.logout);
+      await dioClient.delete(ApiEndpoints.logout);
     } catch (_) {
       // Ignore network errors — local cleanup still occurs.
     }
@@ -145,19 +140,50 @@ class AuthService {
   Future<String?> get accessToken => secureStorage.readAccessToken();
 
   /// Persists tokens from an authentication response and returns it.
-  Future<AuthResult> _handleAuthResponse(dynamic data) async {
-    if (data == null) {
+  Future<AuthResult> _handleAuthResponse(
+    dynamic data, {
+    bool requireUser = true,
+  }) async {
+    if (data is! Map) {
       throw AppException(
         type: AppErrorType.server,
         message: 'Invalid response from server.',
       );
     }
-    final json = data is Map<String, dynamic>
-        ? data
-        : const <String, dynamic>{};
+    final json = data.cast<String, dynamic>();
     final result = AuthResult.fromJson(json);
+    if (result.accessToken.isEmpty ||
+        result.refreshToken.isEmpty ||
+        (requireUser &&
+            (result.user.id.isEmpty || result.user.email.isEmpty))) {
+      throw AppException(
+        type: AppErrorType.server,
+        message: 'Invalid response from server.',
+      );
+    }
     await secureStorage.writeAccessToken(result.accessToken);
     await secureStorage.writeRefreshToken(result.refreshToken);
     return result;
+  }
+
+  UserModel _parseUserResponse(dynamic data) {
+    if (data is! Map) {
+      throw const AppException(
+        type: AppErrorType.server,
+        message: 'Invalid profile response from server.',
+      );
+    }
+    final responseJson = data.cast<String, dynamic>();
+    final userJson = responseJson['data'] is Map
+        ? (responseJson['data'] as Map).cast<String, dynamic>()
+        : responseJson;
+    final user = UserModel.fromJson(userJson);
+    if (user.id.isEmpty || user.email.isEmpty) {
+      throw const AppException(
+        type: AppErrorType.server,
+        message: 'Invalid profile response from server.',
+      );
+    }
+    return user;
   }
 }

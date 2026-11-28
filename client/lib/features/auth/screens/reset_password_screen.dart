@@ -10,7 +10,9 @@ import 'package:provider/provider.dart';
 
 /// Reset password screen — sets a new password after a reset request.
 class ResetPasswordScreen extends StatefulWidget {
-  const ResetPasswordScreen({super.key});
+  const ResetPasswordScreen({super.key, this.token});
+
+  final String? token;
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -18,15 +20,21 @@ class ResetPasswordScreen extends StatefulWidget {
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  late final TextEditingController _tokenController;
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _obscureNewPassword = true;
   bool _obscureConfirmPassword = true;
 
   @override
+  void initState() {
+    super.initState();
+    _tokenController = TextEditingController(text: widget.token ?? '');
+  }
+
+  @override
   void dispose() {
-    _emailController.dispose();
+    _tokenController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -36,10 +44,18 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final auth = context.read<AuthProvider>();
+    final token = _tokenController.text.trim();
+    if (token.isEmpty) {
+      AppSnackBar.show(
+        context,
+        message: 'The reset link is missing its token.',
+        isError: true,
+      );
+      return;
+    }
     await auth.resetPassword(
-      email: _emailController.text.trim(),
-      newPassword: _newPasswordController.text,
-      confirmPassword: _confirmPasswordController.text,
+      token: token,
+      password: _newPasswordController.text,
     );
 
     if (!mounted) return;
@@ -74,19 +90,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Enter your email and choose a new password',
+                    'Enter the reset token from your email and choose a new password',
                     style: AppTextStyles.bodyMedium(context).copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 32),
                   AppTextField(
-                    controller: _emailController,
-                    label: 'Email',
-                    hint: 'you@example.com',
-                    keyboardType: TextInputType.emailAddress,
+                    controller: _tokenController,
+                    label: 'Reset token',
                     textInputAction: TextInputAction.next,
-                    validator: Validators.email,
+                    validator: Validators.required,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(

@@ -29,6 +29,7 @@ class ApiEndpoints {
   // Todos
   // -------------------------------------------------------------------------
   static const String todos = '/api/v1/todos';
+  static const String allTodos = '/api/v1/todos/all';
   static String todoDetail(String id) => '/api/v1/todos/$id';
 
   // -------------------------------------------------------------------------

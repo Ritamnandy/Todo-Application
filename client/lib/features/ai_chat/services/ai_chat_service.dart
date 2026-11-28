@@ -14,7 +14,10 @@ class AiChatService {
       ApiEndpoints.aiChat,
       data: {'message': message},
     );
-    final data = response.data as Map?;
+    final responseJson = response.data as Map?;
+    final data = responseJson?['data'] is Map
+        ? responseJson!['data'] as Map
+        : responseJson;
     final reply = (data?['response'] ?? data?['message'] ?? '') as String?;
     if (reply == null || reply.isEmpty) {
       throw Exception('Empty response from AI assistant.');

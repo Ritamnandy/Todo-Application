@@ -36,6 +36,31 @@ void main() {
       expect(restored.dueTimeOfDay, TimeOfDay(hour: 9, minute: 0));
     });
 
+    test('parses the server dueAt timestamp', () {
+      final parsedDueAt = DateTime.parse('2026-11-24T14:30:00.000Z').toLocal();
+
+      final restored = Todo.fromJson({
+        'id': 'server-todo',
+        'title': 'Server task',
+        'priority': 'medium',
+        'status': 'cancelled',
+        'dueAt': '2026-11-24T14:30:00.000Z',
+        'createdAt': now.toIso8601String(),
+        'updatedAt': now.toIso8601String(),
+        'userId': 'user-1',
+      });
+
+      expect(
+        restored.dueDate,
+        DateTime(parsedDueAt.year, parsedDueAt.month, parsedDueAt.day),
+      );
+      expect(
+        restored.dueTime,
+        '${parsedDueAt.hour.toString().padLeft(2, '0')}:${parsedDueAt.minute.toString().padLeft(2, '0')}',
+      );
+      expect(restored.status, TodoStatus.cancelled);
+    });
+
     test('copyWith updates fields', () {
       final updated = todo.copyWith(
         status: TodoStatus.completed,
@@ -85,14 +110,25 @@ void main() {
       final json = request.toJson();
       expect(json['title'], 'Task');
       expect(json['priority'], 'low');
-      expect(json['dueDate'], '2026-11-24');
-      expect(json['dueTime'], '14:30');
+      expect(
+        json['dueAt'],
+        DateTime(2026, 11, 24, 14, 30).toUtc().toIso8601String(),
+      );
     });
 
     test('UpdateTodoRequest serializes only set fields', () {
       final request = UpdateTodoRequest(status: TodoStatus.completed);
       final json = request.toJson();
       expect(json, {'status': 'completed'});
+    });
+
+    test('UpdateTodoRequest can clear nullable server fields', () {
+      final request = UpdateTodoRequest(
+        clearDescription: true,
+        clearDueAt: true,
+      );
+
+      expect(request.toJson(), {'description': null, 'dueAt': null});
     });
   });
 }

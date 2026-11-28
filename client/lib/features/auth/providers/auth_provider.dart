@@ -1,8 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart';
 import 'package:client/core/errors/app_exception.dart';
-import 'package:client/core/auth/oauth_callback_handler.dart';
+import 'package:client/core/oauth/oauth_callback_handler.dart';
 import 'package:client/core/storage/secure_storage.dart';
 import 'package:client/features/auth/models/user_model.dart';
 import 'package:client/features/auth/services/auth_service.dart';
@@ -28,6 +26,7 @@ class AuthProvider extends ChangeNotifier {
   UserModel? _user;
   String? _accessToken;
   String? _error;
+  String? _pendingVerificationEmail;
   bool _isLoading = false;
   bool _isInitialized = false;
 
@@ -39,6 +38,7 @@ class AuthProvider extends ChangeNotifier {
   UserModel? get user => _user;
   String? get accessToken => _accessToken;
   String? get error => _error;
+  String? get pendingVerificationEmail => _pendingVerificationEmail;
   bool get isLoading => _isLoading;
   bool get isInitialized => _isInitialized;
   bool get isAuthenticated =>
@@ -128,14 +128,13 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     _clearError();
     try {
-      final result = await authService.register(
+      await authService.register(
         fullName: fullName,
         email: email,
         password: password,
       );
-      _accessToken = result.accessToken;
-      _user = result.user;
-      _status = AuthStatus.authenticated;
+      _pendingVerificationEmail = email;
+      _status = AuthStatus.unauthenticated;
       notifyListeners();
     } on AppException catch (e) {
       _setError(e.message);
@@ -144,6 +143,36 @@ class AuthProvider extends ChangeNotifier {
     } finally {
       _setLoading(false);
     }
+  }
+
+  /// Verifies the sign-up OTP and establishes the new account session.
+  Future<void> verifyEmail({required String email, required String otp}) async {
+    _setLoading(true);
+    _clearError();
+    try {
+      final result = await authService.verifyEmail(email: email, otp: otp);
+      _accessToken = result.accessToken;
+      _user = result.user;
+      _pendingVerificationEmail = null;
+      _status = AuthStatus.authenticated;
+      notifyListeners();
+    } on AppException catch (e) {
+      _setError(e.message);
+    } catch (_) {
+      _setError('Email verification failed.');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Resends the sign-up verification OTP.
+  Future<void> resendVerificationOtp() async {
+    final email = _pendingVerificationEmail;
+    if (email == null || email.isEmpty) {
+      _setError('No pending email verification.');
+      return;
+    }
+    await authService.resendOtp(email: email);
   }
 
   /// Starts the backend-authorized Google flow through the native auth tab.
@@ -187,22 +216,15 @@ class AuthProvider extends ChangeNotifier {
 
   /// Resets the password after a reset request.
   Future<void> resetPassword({
-    required String email,
-    required String newPassword,
-    required String confirmPassword,
-    String? token,
+    required String token,
+    required String password,
   }) async {
     _setLoading(true);
     _clearError();
     _isPasswordReset = false;
     notifyListeners();
     try {
-      await authService.resetPassword(
-        email: email,
-        newPassword: newPassword,
-        confirmPassword: confirmPassword,
-        token: token,
-      );
+      await authService.resetPassword(token: token, password: password);
       _isPasswordReset = true;
       notifyListeners();
     } on AppException catch (e) {
@@ -228,13 +250,21 @@ class AuthProvider extends ChangeNotifier {
     return updatedUser;
   }
 
+  /// Updates the signed-in user's name.
+  Future<UserModel> updateProfile({required String fullName}) async {
+    final updatedUser = await authService.updateProfile(fullName: fullName);
+    _user = updatedUser;
+    notifyListeners();
+    return updatedUser;
+  }
+
   /// Refreshes the access token using the stored refresh token.
   Future<void> refreshToken() async {
     _setLoading(true);
     try {
       final result = await authService.refreshToken();
       _accessToken = result.accessToken;
-      _user = result.user;
+      _user = result.user.id.isEmpty ? await authService.getMe() : result.user;
       _status = AuthStatus.authenticated;
       notifyListeners();
     } on AppException catch (e) {
@@ -256,8 +286,10 @@ class AuthProvider extends ChangeNotifier {
         // Local cleanup proceeds regardless of network errors.
       }
     }
+    await secureStorage.clearAll();
     _user = null;
     _accessToken = null;
+    _pendingVerificationEmail = null;
     _status = AuthStatus.unauthenticated;
     _error = null;
     _isResetEmailSent = false;

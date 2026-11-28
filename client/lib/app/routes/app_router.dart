@@ -26,7 +26,7 @@ import 'package:provider/provider.dart';
 /// - Authenticated users cannot access auth routes (login, register, etc.)
 ///   and are redirected to /home.
 final GoRouter appRouter = GoRouter(
-  initialLocation: '/home',
+  initialLocation: '/login',
   redirect: (context, state) {
     final auth = context.read<AuthProvider>();
 
@@ -74,7 +74,8 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/reset-password',
-      builder: (context, state) => const ResetPasswordScreen(),
+      builder: (context, state) =>
+          ResetPasswordScreen(token: state.uri.queryParameters['token']),
     ),
     GoRoute(
       path: '/email-verification',

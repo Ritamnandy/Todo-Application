@@ -144,19 +144,21 @@ class DioClient {
     CancelToken? cancelToken,
   }) async {
     try {
+      final requestOptions =
+          options?.copyWith(method: method) ??
+          Options(
+            method: method,
+            contentType: method == 'GET'
+                ? null
+                : data is FormData
+                ? Headers.multipartFormDataContentType
+                : 'application/json',
+          );
       return await _dio.request<T>(
         path,
         data: data,
         queryParameters: queryParameters,
-        options:
-            options ??
-            (method == 'GET'
-                ? null
-                : Options(
-                    contentType: data is FormData
-                        ? Headers.multipartFormDataContentType
-                        : 'application/json',
-                  )),
+        options: requestOptions,
         cancelToken: cancelToken,
       );
     } on DioException catch (error) {

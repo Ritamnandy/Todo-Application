@@ -79,31 +79,43 @@ class TodoItem extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         StatusChip(status: todo.status),
-                        const SizedBox(width: 8),
                         PriorityChip(priority: todo.priority),
-                        const Spacer(),
-                        if (todo.dueDate != null) ...[
-                          Icon(
-                            Icons.event_outlined,
-                            size: 16,
-                            color: isOverdue
-                                ? AppColors.error
-                                : colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${AppDateUtils.formatDate(todo.dueDate!)}'
-                            '${todo.dueTime != null ? ' • ${todo.dueTime}' : ''}',
-                            style: AppTextStyles.labelSmall(context).copyWith(
-                              color: isOverdue
-                                  ? AppColors.error
-                                  : colorScheme.onSurfaceVariant,
+                        if (todo.dueDate != null)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 180),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.event_outlined,
+                                  size: 16,
+                                  color: isOverdue
+                                      ? AppColors.error
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    '${AppDateUtils.formatDate(todo.dueDate!)}'
+                                    '${todo.dueTime != null ? ' • ${todo.dueTime}' : ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.labelSmall(context)
+                                        .copyWith(
+                                          color: isOverdue
+                                              ? AppColors.error
+                                              : colorScheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
                       ],
                     ),
                   ],

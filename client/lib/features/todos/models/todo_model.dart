@@ -22,11 +22,13 @@ extension TodoPriorityExt on TodoPriority {
 }
 
 /// Status of a todo item.
-enum TodoStatus { pending, inProgress, completed }
+enum TodoStatus { pending, inProgress, completed, cancelled }
 
 extension TodoStatusExt on TodoStatus {
-  String get value => ['pending', 'in_progress', 'completed'][index];
-  String get label => ['Pending', 'In Progress', 'Completed'][index];
+  String get value =>
+      ['pending', 'in_progress', 'completed', 'cancelled'][index];
+  String get label =>
+      ['Pending', 'In Progress', 'Completed', 'Cancelled'][index];
 
   static TodoStatus fromValue(String value) {
     switch (value) {
@@ -34,6 +36,8 @@ extension TodoStatusExt on TodoStatus {
         return TodoStatus.inProgress;
       case 'completed':
         return TodoStatus.completed;
+      case 'cancelled':
+        return TodoStatus.cancelled;
       case 'pending':
       default:
         return TodoStatus.pending;
@@ -90,6 +94,15 @@ class Todo {
   }
 
   factory Todo.fromJson(Map<String, dynamic> json) {
+    final dueAt = json['dueAt'] is String
+        ? DateTime.tryParse(json['dueAt'] as String)?.toLocal()
+        : null;
+    final dueTime =
+        json['dueTime'] as String? ??
+        (dueAt == null
+            ? null
+            : '${dueAt.hour.toString().padLeft(2, '0')}:'
+                  '${dueAt.minute.toString().padLeft(2, '0')}');
     return Todo(
       id: (json['id'] ?? json['_id'] ?? '') as String,
       title: (json['title'] ?? '') as String,
@@ -98,8 +111,10 @@ class Todo {
         (json['priority'] ?? 'low') as String,
       ),
       status: TodoStatusExt.fromValue((json['status'] ?? 'pending') as String),
-      dueDate: AppDateUtils.parseDate(json['dueDate'] as String?),
-      dueTime: json['dueTime'] as String?,
+      dueDate: dueAt == null
+          ? AppDateUtils.parseDate(json['dueDate'] as String?)
+          : DateTime(dueAt.year, dueAt.month, dueAt.day),
+      dueTime: dueTime,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now()
           : DateTime.now(),
@@ -123,6 +138,17 @@ class Todo {
       'updatedAt': updatedAt.toIso8601String(),
       'userId': userId,
     };
+  }
+
+  static String? _dueAtIso(DateTime? date, TimeOfDay? time) {
+    if (date == null) return null;
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time?.hour ?? 0,
+      time?.minute ?? 0,
+    ).toUtc().toIso8601String();
   }
 
   Todo copyWith({
@@ -176,10 +202,7 @@ class CreateTodoRequest {
       'title': title,
       if (description != null) 'description': description,
       'priority': priority.value,
-      if (dueDate != null) 'dueDate': AppDateUtils.formatDateIso(dueDate),
-      if (dueTime != null)
-        'dueTime':
-            '${dueTime!.hour.toString().padLeft(2, '0')}:${dueTime!.minute.toString().padLeft(2, '0')}',
+      if (dueDate != null) 'dueAt': Todo._dueAtIso(dueDate, dueTime),
     };
   }
 }
@@ -193,6 +216,8 @@ class UpdateTodoRequest {
     this.status,
     this.dueDate,
     this.dueTime,
+    this.clearDescription = false,
+    this.clearDueAt = false,
   });
 
   final String? title;
@@ -201,17 +226,22 @@ class UpdateTodoRequest {
   final TodoStatus? status;
   final DateTime? dueDate;
   final TimeOfDay? dueTime;
+  final bool clearDescription;
+  final bool clearDueAt;
 
   Map<String, dynamic> toJson() {
     return {
       if (title != null) 'title': title,
-      if (description != null) 'description': description,
+      if (clearDescription)
+        'description': null
+      else if (description != null)
+        'description': description,
       if (priority != null) 'priority': priority!.value,
       if (status != null) 'status': status!.value,
-      if (dueDate != null) 'dueDate': AppDateUtils.formatDateIso(dueDate),
-      if (dueTime != null)
-        'dueTime':
-            '${dueTime!.hour.toString().padLeft(2, '0')}:${dueTime!.minute.toString().padLeft(2, '0')}',
+      if (clearDueAt)
+        'dueAt': null
+      else if (dueDate != null)
+        'dueAt': Todo._dueAtIso(dueDate, dueTime),
     };
   }
 }

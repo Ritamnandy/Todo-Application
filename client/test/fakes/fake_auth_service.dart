@@ -28,7 +28,8 @@ class FakeAuthService extends AuthService {
 
   /// Canned responses. When null, defaults are used.
   Future<AuthResult> Function()? mockLogin;
-  Future<AuthResult> Function()? mockRegister;
+  Future<void> Function()? mockRegister;
+  Future<AuthResult> Function()? mockVerifyEmail;
   Future<void> Function()? mockForgotPassword;
   Future<void> Function()? mockResetPassword;
   Future<UserModel> Function()? mockGetMe;
@@ -46,17 +47,31 @@ class FakeAuthService extends AuthService {
     required String password,
   }) async {
     if (loginException != null) throw loginException!;
-    return mockLogin != null ? mockLogin!() : _kDefaultAuthResult;
+    final result = mockLogin != null ? await mockLogin!() : _kDefaultAuthResult;
+    await _saveTokens(result);
+    return result;
   }
 
   @override
-  Future<AuthResult> register({
+  Future<void> register({
     required String fullName,
     required String email,
     required String password,
   }) async {
     if (registerException != null) throw registerException!;
-    return mockRegister != null ? mockRegister!() : _kDefaultAuthResult;
+    final callback = mockRegister;
+    if (callback != null) return callback();
+  }
+
+  @override
+  Future<AuthResult> verifyEmail({
+    required String email,
+    required String otp,
+  }) async {
+    final callback = mockVerifyEmail;
+    final result = callback != null ? await callback() : _kDefaultAuthResult;
+    await _saveTokens(result);
+    return result;
   }
 
   @override
@@ -67,10 +82,8 @@ class FakeAuthService extends AuthService {
 
   @override
   Future<void> resetPassword({
-    required String email,
-    required String newPassword,
-    required String confirmPassword,
-    String? token,
+    required String token,
+    required String password,
   }) async {
     final callback = mockResetPassword;
     if (callback != null) return callback();
@@ -87,6 +100,16 @@ class FakeAuthService extends AuthService {
   Future<AuthResult> refreshToken() async {
     if (refreshException != null) throw refreshException!;
     final callback = mockRefreshToken;
-    return callback != null ? callback() : _kDefaultAuthResult;
+    final result = callback != null ? await callback() : _kDefaultAuthResult;
+    await _saveTokens(result);
+    return result;
+  }
+
+  @override
+  Future<void> logout() => secureStorage.clearAll();
+
+  Future<void> _saveTokens(AuthResult result) async {
+    await secureStorage.writeAccessToken(result.accessToken);
+    await secureStorage.writeRefreshToken(result.refreshToken);
   }
 }

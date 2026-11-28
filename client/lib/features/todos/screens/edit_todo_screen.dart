@@ -95,6 +95,8 @@ class _EditTodoScreenState extends State<EditTodoScreen> {
         priority: _selectedPriority,
         dueDate: _dueDate,
         dueTime: _dueTime,
+        clearDescription: _descriptionController.text.trim().isEmpty,
+        clearDueAt: _dueDate == null,
       ),
     );
 
