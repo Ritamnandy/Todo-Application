@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { createTodoAgent } from "./agents/todo.agents.js";
+import { getAiCheckpointer } from "./ai.checkpointer.js";
 import { asyncHandler } from "../../shared/utils/asyncHandler.js";
 import { ApiError } from "../../shared/utils/apiError.js";
 import { ApiResponse } from "../../shared/utils/apiResponse.js";
@@ -15,10 +16,15 @@ const chatWithAI = asyncHandler( async ( req: Request, res: Response ) =>
 
     try
     {
-        const agent = createTodoAgent( userId );
+        const checkpointer = await getAiCheckpointer();
+        const agent = createTodoAgent( userId, checkpointer );
+        const threadId = `${ userId }:${ req.body.conversationId ?? "legacy" }`;
         const result = await agent.invoke( {
             messages: [ { role: "user", content: req.body.message } ],
-        }, { recursionLimit: 8 } );
+        }, {
+            configurable: { thread_id: threadId },
+            recursionLimit: 8,
+        } );
         const lastMessage = result.messages?.at( -1 );
         const content = lastMessage?.content;
         const response = typeof content === "string" ? content : JSON.stringify( content ?? "" );

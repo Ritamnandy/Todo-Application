@@ -4,6 +4,8 @@ import 'package:client/features/ai_chat/providers/ai_chat_provider.dart';
 import 'package:client/features/ai_chat/widgets/chat_input.dart';
 import 'package:client/features/ai_chat/widgets/message_bubble.dart';
 import 'package:client/features/ai_chat/widgets/suggested_prompt_chip.dart';
+import 'package:client/features/ai_chat/widgets/ai_agent_logo.dart';
+import 'package:client/features/ai_chat/widgets/ai_typing_indicator.dart';
 import 'package:provider/provider.dart';
 
 /// AI assistant chat screen.
@@ -49,21 +51,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
           titleSpacing: 16,
           title: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF6D4AFF), Color(0xFF06B6D4)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.auto_awesome_outlined,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
+              const AiAgentLogo(size: 38, iconSize: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -116,7 +104,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       ),
                     ),
             ),
-            if (provider.isLoading) _buildTypingIndicator(context),
+            if (provider.isLoading) const AiTypingIndicator(),
             // const SizedBox(height: 200),
             ChatInput(),
           ],
@@ -147,29 +135,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: compact ? 52 : 64,
-                  height: compact ? 52 : 64,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF6D4AFF), Color(0xFF06B6D4)],
-                    ),
-                    borderRadius: BorderRadius.circular(compact ? 16 : 20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.primary.withValues(alpha: 0.18),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    Icons.auto_awesome_outlined,
-                    size: compact ? 26 : 32,
-                    color: Colors.white,
-                  ),
+                AiAgentLogo(
+                  size: compact ? 52 : 64,
+                  iconSize: compact ? 26 : 32,
                 ),
                 SizedBox(height: compact ? 10 : 18),
                 Text(
@@ -216,65 +184,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildTypingIndicator(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [colorScheme.primary, colorScheme.secondary],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.auto_awesome_outlined,
-              size: 16,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLow,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(18),
-                topRight: Radius.circular(18),
-                bottomLeft: Radius.circular(4),
-                bottomRight: Radius.circular(18),
-              ),
-              border: Border.all(color: colorScheme.outlineVariant),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation(colorScheme.primary),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Thinking',
-                  style: AppTextStyles.labelMedium(context)
-                      .copyWith(color: colorScheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 

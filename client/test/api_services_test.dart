@@ -2,12 +2,47 @@ import 'package:client/core/network/api_endpoints.dart';
 import 'package:client/core/network/dio_client.dart';
 import 'package:client/core/storage/secure_storage.dart';
 import 'package:client/features/auth/services/auth_service.dart';
+import 'package:client/features/ai_chat/services/ai_chat_service.dart';
 import 'package:client/features/todos/models/todo_model.dart';
 import 'package:client/features/todos/services/todo_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('AI chat sends the conversation ID with each message', () async {
+    final client = DioClient(baseUrl: 'https://server.test');
+    RequestOptions? request;
+    client.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          request = options;
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              data: {
+                'success': true,
+                'data': {'message': 'The follow-up answer'},
+              },
+            ),
+          );
+        },
+      ),
+    );
+    final service = AiChatService(dioClient: client);
+
+    final reply = await service.sendMessage(
+      'What did I ask earlier?',
+      conversationId: '4a8f4a1f-816a-40b5-a3e2-7f6a7140b242',
+    );
+
+    expect(request?.path, ApiEndpoints.aiChat);
+    expect(request?.data, {
+      'message': 'What did I ask earlier?',
+      'conversationId': '4a8f4a1f-816a-40b5-a3e2-7f6a7140b242',
+    });
+    expect(reply, 'The follow-up answer');
+  });
+
   test(
     'login posts to the server route and unwraps its response envelope',
     () async {

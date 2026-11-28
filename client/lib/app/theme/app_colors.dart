@@ -14,6 +14,8 @@ class AppColors {
   static const Color primaryLight = Color(0xFFFF8A80);
   static const Color secondary = Color(0xFFA9CF89);
   static const Color accent = Color(0xFFFF9C78);
+  static const Color aiAgentGreen = Color(0xFF34785E);
+  static const Color aiAgentGreenDark = Color(0xFF245B48);
 
   // ---------------------------------------------------------------------------
   // Status
@@ -42,6 +44,12 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [Color(0xFFFF8275), Color(0xFFE85D55)],
+  );
+
+  static const LinearGradient aiAgentGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [aiAgentGreen, aiAgentGreenDark],
   );
 
   // ---------------------------------------------------------------------------

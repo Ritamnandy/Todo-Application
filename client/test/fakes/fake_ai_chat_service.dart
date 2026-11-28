@@ -12,11 +12,16 @@ class FakeAiChatService extends AiChatService {
 
   int sendCallCount = 0;
   String? lastMessage;
+  String? lastConversationId;
 
   @override
-  Future<String> sendMessage(String message) async {
+  Future<String> sendMessage(
+    String message, {
+    required String conversationId,
+  }) async {
     sendCallCount++;
     lastMessage = message;
+    lastConversationId = conversationId;
     if (throwOnSend) {
       throw exception ?? Exception('AI error');
     }

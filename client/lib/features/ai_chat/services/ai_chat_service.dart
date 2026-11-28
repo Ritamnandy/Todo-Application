@@ -9,10 +9,13 @@ class AiChatService {
   final DioClient dioClient;
 
   /// Sends a user message to the backend and returns the AI response.
-  Future<String> sendMessage(String message) async {
+  Future<String> sendMessage(
+    String message, {
+    required String conversationId,
+  }) async {
     final response = await dioClient.post(
       ApiEndpoints.aiChat,
-      data: {'message': message},
+      data: {'message': message, 'conversationId': conversationId},
     );
     final responseJson = response.data as Map?;
     final data = responseJson?['data'] is Map

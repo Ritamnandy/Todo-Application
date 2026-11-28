@@ -59,7 +59,7 @@ For an Android emulator, use `http://10.0.2.2:3000` instead of localhost.
 | `POST` | `/api/v1/todos` | Create a task | task fields |
 | `PATCH` | `/api/v1/todos/{id}` | Partially update a task | task fields to update |
 | `DELETE` | `/api/v1/todos/{id}` | Delete a task | none |
-| `POST` | `/api/v1/ai/chat` | Send a message to the assistant | `message` |
+| `POST` | `/api/v1/ai/chat` | Send a message to the assistant | `message`, `conversationId` |
 
 ## Authentication
 
@@ -275,15 +275,19 @@ from `/todos/all`. For `PATCH`, omitted fields are left unchanged; nullable
 curl -X POST "$BASE_URL/api/v1/ai/chat" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"message":"Show my pending tasks"}'
+  -d '{"message":"Show my pending tasks","conversationId":"4a8f4a1f-816a-40b5-a3e2-7f6a7140b242"}'
 ```
 
 ```json
 { "success": true, "data": { "message": "You have three pending tasks." } }
 ```
 
-The selected value must be a non-empty string. The Flutter app sends the
-message to this backend; it does not call an LLM provider directly.
+`message` must be a non-empty string. `conversationId` should be a UUID; reuse
+the same value for follow-up messages and send a new one to start a separate
+conversation. It is optional for older clients. The backend stores LangGraph
+checkpoints in Postgres, scoped to the authenticated user and conversation.
+The Flutter app sends the message to this backend; it does not call an LLM
+provider directly.
 
 ## Errors
 

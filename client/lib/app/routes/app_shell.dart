@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:go_router/go_router.dart';
+import 'package:client/features/ai_chat/widgets/ai_agent_logo.dart';
 
 /// Adds the floating primary navigation to the main authenticated sections.
 class AppShell extends StatelessWidget {
@@ -70,8 +71,12 @@ class AppShell extends StatelessWidget {
             children: List.generate(
               _routes.length,
               (index) => BottomBarItem(
-                icon: FaIcon(_icons[index]),
-                selectedIcon: FaIcon(_icons[index], size: 20),
+                icon: index == 2
+                    ? const AiAgentLogo(size: 24, iconSize: 14)
+                    : FaIcon(_icons[index]),
+                selectedIcon: index == 2
+                    ? const AiAgentLogo(size: 24, iconSize: 14)
+                    : FaIcon(_icons[index], size: 20),
                 label: Text(_labels[index]),
                 selected: index == selectedIndex,
                 selectedColor: colorScheme.primary,

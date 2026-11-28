@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:client/features/ai_chat/providers/ai_chat_provider.dart';
+import 'package:client/features/ai_chat/widgets/ai_agent_logo.dart';
 import 'package:provider/provider.dart';
 
 const _chatInputHints = [
@@ -81,7 +82,7 @@ class _ChatInputState extends State<ChatInput> {
             ),
             for (final prompt in prompts)
               ListTile(
-                leading: const FaIcon(FontAwesomeIcons.wandMagicSparkles),
+                leading: const Icon(Icons.auto_awesome_rounded),
                 title: Text(prompt),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -129,11 +130,7 @@ class _ChatInputState extends State<ChatInput> {
               padding: const EdgeInsets.fromLTRB(16, 12, 14, 10),
               child: Row(
                 children: [
-                  FaIcon(
-                    FontAwesomeIcons.wandMagicSparkles,
-                    size: 18,
-                    color: colorScheme.primary,
-                  ),
+                  AiAgentLogo(size: 24, iconSize: 13),
                   const SizedBox(width: 9),
                   Text(
                     'AI Agent',

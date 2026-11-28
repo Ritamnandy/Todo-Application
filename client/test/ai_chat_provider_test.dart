@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:client/features/ai_chat/models/chat_message.dart';
 import 'package:client/features/ai_chat/providers/ai_chat_provider.dart';
 import 'package:client/features/ai_chat/widgets/chat_input.dart';
+import 'package:client/features/ai_chat/widgets/ai_typing_indicator.dart';
 
 import 'fakes/fake_ai_chat_service.dart';
 
@@ -37,6 +38,22 @@ void main() {
       expect(service.sendCallCount, 1);
       expect(service.lastMessage, 'Plan my day');
     });
+
+    test(
+      'conversation id is reused and refreshed when chat is cleared',
+      () async {
+        await provider.sendMessage('First message');
+        final conversationId = service.lastConversationId;
+
+        await provider.sendMessage('Follow-up message');
+        expect(service.lastConversationId, conversationId);
+
+        provider.clearConversation();
+        await provider.sendMessage('New conversation');
+
+        expect(service.lastConversationId, isNot(conversationId));
+      },
+    );
 
     test('sendMessage error adds error message and sets error', () async {
       service.throwOnSend = true;
@@ -116,6 +133,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('What should I focus on today?'), findsOneWidget);
 
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('AI typing indicator displays three animated dots', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AiTypingIndicator())),
+    );
+
+    for (var index = 0; index < 3; index++) {
+      expect(find.byKey(ValueKey('ai-typing-dot-$index')), findsOneWidget);
+    }
+
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

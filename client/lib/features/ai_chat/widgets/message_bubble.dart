@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:client/app/theme/app_text_styles.dart';
 import 'package:client/features/ai_chat/models/chat_message.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:client/features/ai_chat/widgets/ai_agent_logo.dart';
 
 /// A single chat message bubble with sender-specific styling.
 class MessageBubble extends StatelessWidget {
@@ -26,22 +26,7 @@ class MessageBubble extends StatelessWidget {
             : MainAxisAlignment.start,
         children: [
           if (!isUser) ...[
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [colorScheme.primary, colorScheme.secondary],
-                ),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: const FaIcon(
-                FontAwesomeIcons.wandMagicSparkles,
-                size: 14,
-                color: Colors.white,
-              ),
-            ),
+            const AiAgentLogo(size: 32, iconSize: 15, circular: true),
             const SizedBox(width: 8),
           ],
           ConstrainedBox(

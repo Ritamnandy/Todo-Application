@@ -2,6 +2,7 @@ import http from "node:http"
 import { app } from "../app.js"
 import { serverConfig } from "../configs/cluster.conf.js"
 import { prisma } from "../configs/prisma.js";
+import { closeAiCheckpointer } from "../modules/ai/ai.checkpointer.js";
 import { logger } from "../shared/utils/logger.js";
 import { READY_MESSAGE, type PrimaryMessage } from "./msg.js";
 
@@ -38,6 +39,7 @@ export async function runWorker (): Promise<void>
                     server!.closeIdleConnections(); // drop idle keep-alive sockets
                 } );
             }
+            await closeAiCheckpointer();
             await prisma.$disconnect();
             clearTimeout( forceTimer );
             process.exit( exitCode );
