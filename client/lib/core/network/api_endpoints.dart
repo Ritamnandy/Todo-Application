@@ -21,18 +21,18 @@ class ApiEndpoints {
   static const String resetPassword = '/api/v1/auth/reset-password';
   static const String refresh = '/api/v1/auth/refreshtoken';
   static const String logout = '/api/v1/auth/logout';
-  static const String me = '/users/me';
-  static const String updateProfile = '/users/me';
-  static const String uploadProfileImage = '/users/me/profile-image';
+  static const String me = '/api/v1/users/me';
+  static const String updateProfile = '/api/v1/users/me';
+  static const String uploadProfileImage = '/api/v1/users/me/profile-image';
 
   // -------------------------------------------------------------------------
   // Todos
   // -------------------------------------------------------------------------
-  static const String todos = '/todos';
-  static String todoDetail(String id) => '/todos/$id';
+  static const String todos = '/api/v1/todos';
+  static String todoDetail(String id) => '/api/v1/todos/$id';
 
   // -------------------------------------------------------------------------
   // AI Assistant
   // -------------------------------------------------------------------------
-  static const String aiChat = '/ai/chat';
+  static const String aiChat = '/api/v1/ai/chat';
 }

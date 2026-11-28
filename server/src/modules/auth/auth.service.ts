@@ -12,7 +12,7 @@ import { authRepository } from "../../repository/auth.repository.js";
 import { cacheRepository } from "../../repository/redis.repositoy.js";
 import { emailQueueRepository } from "../../repository/email_queue.repository.js";
 import type { ForgetPasswordInput, LoginInput, RegisterInput, ResendCodeInput, ResetPasswordInput, VerificationInput } from "./auth.validator.js";
-import { REGISTER_DATA_EXPIRY, RESET_TOKEN_EXPIRY, otpCooldownKey, otpKey, registerKey, resetTokenKey } from "../../shared/utils/redis.key.js";
+import { REGISTER_DATA_EXPIRY, RESET_TOKEN_EXPIRY, otpCooldownKey, otpKey, registerKey, resetTokenKey, userProfileCacheKey } from "../../shared/utils/redis.key.js";
 import { OtpService } from "./otp.service.js";
 import type { GoogleOauthBody } from "../../shared/types/googleauthbody.types.js";
 
@@ -283,6 +283,7 @@ export class AuthService
         {
             throw ApiError.internalServerError( 'Failed to logout, please try again later' )
         }
+        await this.redisService.delete( userProfileCacheKey( userId ) )
         logger.info( { userId }, 'User logged out successfully' )
         return {
             message: 'User logged out successfully',

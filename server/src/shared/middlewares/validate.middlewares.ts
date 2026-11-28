@@ -24,7 +24,15 @@ export const validate = <T extends z.ZodType> (
                 ApiError.unprocessableEntity( "Validation error", errors )
             )
         }
-        req[ target ] = result.data
+        if ( target === "query" )
+        {
+            // Express 5 exposes req.query as a getter; keep the parsed value in
+            // res.locals instead of trying to overwrite it.
+            res.locals.validatedQuery = result.data;
+        } else
+        {
+            req[ target ] = result.data;
+        }
         next()
     }
 }

@@ -1,66 +1,86 @@
-// utils/imagekit.ts
-import ImageKit, { toFile } from '@imagekit/nodejs';
-import sharp from 'sharp';
 
-const imageKit = new ImageKit( {
-    privateKey: process.env.IMAGEKIT_PRIVATE_KEY as string,
+import { v2 as cloudinary } from 'cloudinary';
+import fs from 'fs';
+import { logger } from './logger.js';
+
+const name: string = process.env.CLOUDINARY_CLOUD_NAME as string
+const apiKey: string = process.env.CLOUDINARY_API_KEY as string
+const apiSecret: string = process.env.CLOUDINARY_API_SECRET as string
+
+
+cloudinary.config( {
+    cloud_name: name,
+    api_key: apiKey,
+    api_secret: apiSecret
 } );
 
-interface UploadImageOptions
+interface CloudinaryResponse
 {
-    folder?: string;   // e.g. "/avatars"
-    width?: number;
-    height?: number;
-    quality?: number;
+    secure_url: string;
+    public_id: string;
 }
 
-export interface UploadedImage
+const uploadImage = async ( imagePath: string ): Promise<CloudinaryResponse | null> =>
 {
-    url: string;
-    fileId: string;
-}
 
-export async function uploadImage (
-    buffer: Buffer,
-    originalName: string,
-    { folder = '/uploads', width = 800, height, quality = 80 }: UploadImageOptions = {}
-): Promise<UploadedImage>
-{
-    // 1. Process: fix rotation, resize, convert to webp, strip metadata
-    const processed = await sharp( buffer )
-        .rotate()
-        .resize( { width, height, fit: 'cover', withoutEnlargement: true } )
-        .webp( { quality } )
-        .toBuffer();
-
-    // 2. Build a clean file name
-    const baseName = originalName.replace( /\.[^/.]+$/, '' ).replace( /[^a-zA-Z0-9_-]/g, '' );
-    const fileName = `${ baseName || 'image' }.webp`;
-
-    // 3. Upload
-    const response = await imageKit.files.upload( {
-        file: await toFile( processed, fileName ),
-        fileName,
-        folder,
-        useUniqueFileName: true,
-    } );
-
-    if ( !response.url || !response.fileId )
+    try
     {
-        throw new Error( 'Image upload failed' );
-    }
 
-    return { url: response.url, fileId: response.fileId };
+        const response = await cloudinary.uploader
+            .upload( imagePath, {
+                resource_type: "auto",
+            } )
+        fs.unlinkSync( imagePath );
+        logger.info( { publicId: response.public_id }, "Image uploaded to Cloudinary" );
+
+        return {
+            secure_url: response.url,
+            public_id: response.public_id
+        }
+
+    } catch ( error )
+    {
+        logger.error( {
+            imagePath,
+            error: error instanceof Error ? error.message : "Unknown error",
+        }, "Cloudinary upload failed", );
+        if ( imagePath )
+        {
+            fs.unlinkSync( imagePath ); //remove file if upload file failed
+        }
+        throw error instanceof Error ? error : new Error( "Something went wrong during image upload" );
+        return null
+
+    }
 }
 
-export async function deleteImage ( fileId: string ): Promise<void>
+
+
+
+const deleteImage = async ( publicId: string ): Promise<void> =>
 {
     try
     {
-        await imageKit.files.delete( fileId );
+        const result = await cloudinary.uploader.destroy( publicId );
+
+        if ( result.result !== "ok" && result.result !== "not found" )
+        {
+            throw new Error( `Failed to delete image: ${ result.result }` );
+        }
+
+        logger.info( {
+            publicId,
+        }, "Image deleted from Cloudinary" );
     } catch ( error )
     {
-        // Don't fail the request if cleanup fails
-        console.error( 'ImageKit delete failed:', error );
+        logger.error( {
+            publicId,
+            error: error instanceof Error ? error.message : "Unknown error",
+        } );
+
+        throw error;
     }
-}
+};
+
+
+export { uploadImage, deleteImage }

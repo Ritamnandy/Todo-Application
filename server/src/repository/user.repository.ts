@@ -49,7 +49,7 @@ class UserRepository implements IUserProfileRepository
             return await prisma.user.update( {
                 where: { id: userId },
                 data: {
-                    ...( input.name !== undefined && { fullName: input.name } ),
+                    ...( input.fullName !== undefined && { fullName: input.fullName } ),
                     ...( input.email !== undefined && { email: input.email } ),
                 },
                 select: publicUserSelect,

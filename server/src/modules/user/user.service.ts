@@ -1,9 +1,13 @@
+import { randomUUID } from "node:crypto";
+import { extname, join } from "node:path";
+import { tmpdir } from "node:os";
+import { unlink, writeFile } from "node:fs/promises";
 import type { ICacheRepository } from "../../shared/interface/redis.repository.types.js";
 import type { IUserProfileRepository, PublicUser } from "../../shared/interface/user.repository.types.js";
 import type { UpdateProfileInput } from "./user.validator.js";
 import { userRepository } from "../../repository/user.repository.js";
 import { cacheRepository } from "../../repository/redis.repositoy.js";
-import { profileKey, PROFILE_DATA_EXPIRY } from "../../shared/utils/redis.key.js";
+import { userProfileCacheKey, PROFILE_DATA_EXPIRY } from "../../shared/utils/redis.key.js";
 import { logger } from "../../shared/utils/logger.js";
 import { ApiError } from "../../shared/utils/apiError.js";
 import { deleteImage, uploadImage } from "../../shared/utils/images_upload.js";
@@ -21,7 +25,7 @@ export class UserService
     {
         try
         {
-            await this.cache.delete( profileKey( userId ) );
+            await this.cache.delete( userProfileCacheKey( userId ) );
         } catch ( error )
         {
             // The cache is an optimization; the database remains authoritative.
@@ -31,7 +35,7 @@ export class UserService
 
     async getCurrentUser ( userId: string ): Promise<PublicUser>
     {
-        const key = profileKey( userId );
+        const key = userProfileCacheKey( userId );
         try
         {
             const cached = await this.cache.get( key );
@@ -74,24 +78,27 @@ export class UserService
 
     async uploadProfileImage ( userId: string, file: ProfileImageFile ): Promise<PublicUser>
     {
+        const extension = extname( file.originalname ).replace( /[^.a-zA-Z0-9]/g, "" ) || ".img";
+        const imagePath = join( tmpdir(), `avatar-${ randomUUID() }${ extension }` );
         let uploaded: Awaited<ReturnType<typeof uploadImage>>;
         try
         {
-            uploaded = await uploadImage( file.buffer, file.originalname, {
-                folder: `/avatars/${ userId }`,
-                width: 512,
-                height: 512,
-                quality: 82,
-            } );
+            await writeFile( imagePath, file.buffer, { flag: "wx" } );
+            uploaded = await uploadImage( imagePath );
+            if ( !uploaded ) throw new Error( "Cloudinary did not return an uploaded image" );
         } catch ( error )
         {
             logger.error( { userId, error }, "Profile image upload failed" );
             throw ApiError.internalServerError( "Could not upload profile image" );
+        } finally
+        {
+            // The upload helper also removes the file; this covers write/upload failures.
+            await unlink( imagePath ).catch( () => {} );
         }
 
         try
         {
-            const user = await this.repository.updateProfileImage( userId, uploaded.url );
+            const user = await this.repository.updateProfileImage( userId, uploaded.secure_url );
             if ( !user )
             {
                 throw ApiError.notFound( "User not found" );
@@ -100,7 +107,13 @@ export class UserService
             return user;
         } catch ( error )
         {
-            await deleteImage( uploaded.fileId );
+            try
+            {
+                await deleteImage( uploaded.public_id );
+            } catch ( cleanupError )
+            {
+                logger.warn( { userId, publicId: uploaded.public_id, cleanupError }, "Could not remove profile image after profile update failed" );
+            }
             throw error;
         }
     }

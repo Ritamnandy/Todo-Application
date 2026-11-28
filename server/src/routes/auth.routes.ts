@@ -1,7 +1,7 @@
 
 import { Router } from "express"
 import { googleLogin, forgotPasswordController, registerController, loginController, verifyEmailController, resendCodeController, resetPasswordController, refreshTokenController, logoutController } from "../modules/auth/auth.controller.js";
-import { forgotPasswordLimiter, googleAuthLimiter, loginLimiter, refreshTokenLimiter, registerLimiter, resendCodeLimiter, resetPasswordLimiter, userLimiter, verifyEmailLimiter } from "../shared/middlewares/rate_limit.widdlewares.js";
+import { forgotPasswordLimiter, loginLimiter, registerLimiter, verifyEmailLimiter, resendCodeLimiter, resetPasswordLimiter, refreshTokenLimiter, googleAuthLimiter, logoutLimiter } from "../shared/middlewares/rate_limit.middlewares.js";
 import { validate } from "../shared/middlewares/validate.middlewares.js";
 import { valivationScheme } from "../modules/auth/auth.validator.js";
 import { verifyJwt } from "../shared/middlewares/auth.middlewares.js";
@@ -40,6 +40,6 @@ authRouter.route( "/refreshtoken" )
 
 
 authRouter.route( "/logout" )
-    .delete( verifyJwt, userLimiter, logoutController );
+    .delete( verifyJwt, logoutLimiter, logoutController );
 
 export { authRouter };

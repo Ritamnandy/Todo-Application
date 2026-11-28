@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:client/core/errors/app_exception.dart';
 import 'package:client/core/auth/oauth_callback_handler.dart';
@@ -212,7 +214,21 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Refreshes the access token using the refresh token.
+  /// Uploads a profile image and updates the signed-in user's avatar.
+  Future<UserModel> uploadProfileImage({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final updatedUser = await authService.uploadProfileImage(
+      bytes: bytes,
+      fileName: fileName,
+    );
+    _user = updatedUser;
+    notifyListeners();
+    return updatedUser;
+  }
+
+  /// Refreshes the access token using the stored refresh token.
   Future<void> refreshToken() async {
     _setLoading(true);
     try {

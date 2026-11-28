@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:client/core/errors/app_exception.dart';
 import 'package:client/core/network/api_endpoints.dart';
 import 'package:client/core/network/dio_client.dart';
 import 'package:client/core/storage/secure_storage.dart';
 import 'package:client/features/auth/models/auth_result.dart';
 import 'package:client/features/auth/models/user_model.dart';
+import 'package:dio/dio.dart';
 
 /// Authentication API service. All communication with the auth endpoints
 /// happens here; screens and providers never call Dio directly.
@@ -92,6 +95,31 @@ class AuthService {
     return UserModel.fromJson(
       (response.data as Map?)?.cast<String, dynamic>() ?? const {},
     );
+  }
+
+  /// Uploads a new profile image and returns the updated user profile.
+  Future<UserModel> uploadProfileImage({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final form = FormData.fromMap({
+      'profileImage': MultipartFile.fromBytes(bytes, filename: fileName),
+    });
+    final response = await dioClient.post(
+      ApiEndpoints.uploadProfileImage,
+      data: form,
+      options: Options(
+        contentType: Headers.multipartFormDataContentType,
+        sendTimeout: const Duration(minutes: 2),
+        receiveTimeout: const Duration(minutes: 2),
+      ),
+    );
+    final responseJson = (response.data as Map?)?.cast<String, dynamic>() ??
+        const <String, dynamic>{};
+    final userJson = responseJson['data'] is Map
+        ? (responseJson['data'] as Map).cast<String, dynamic>()
+        : responseJson;
+    return UserModel.fromJson(userJson);
   }
 
   /// Refreshes the access token using the stored refresh token.

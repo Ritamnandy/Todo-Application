@@ -28,6 +28,12 @@ const createTodoController = asyncHandler( async ( req: Request, res: Response )
     return res.status( 201 ).json( ApiResponse.created( "Todo created successfully", todo ) );
 } );
 
+const getAllTodosController = asyncHandler( async ( req: Request, res: Response ) =>
+{
+    const todos = await todoService.getAll( getUserId( req ) );
+    return res.status( 200 ).json( ApiResponse.ok( "Todos retrieved successfully", todos ) );
+} );
+
 const updateTodoController = asyncHandler( async ( req: Request, res: Response ) =>
 {
     const todo = await todoService.update( getUserId( req ), getTodoId( req ), req.body );
@@ -42,7 +48,7 @@ const deleteTodoController = asyncHandler( async ( req: Request, res: Response )
 
 const filterTodosController = asyncHandler( async ( req: Request, res: Response ) =>
 {
-    const result = await todoService.filter( getUserId( req ), req.query as unknown as FilterTodosInput );
+    const result = await todoService.filter( getUserId( req ), res.locals.validatedQuery as FilterTodosInput );
     return res.status( 200 ).json( ApiResponse.paginated(
         result.items,
         result.pagination.page,
@@ -52,4 +58,4 @@ const filterTodosController = asyncHandler( async ( req: Request, res: Response 
     ) );
 } );
 
-export { createTodoController, updateTodoController, deleteTodoController, filterTodosController };
+export { createTodoController, getAllTodosController, updateTodoController, deleteTodoController, filterTodosController };

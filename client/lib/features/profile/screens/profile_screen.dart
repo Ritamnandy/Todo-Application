@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:client/app/theme/app_text_styles.dart';
 import 'package:client/core/constants/app_constants.dart';
+import 'package:client/core/errors/app_exception.dart';
 import 'package:client/core/utils/date_utils.dart';
 import 'package:client/core/widgets/app_card.dart';
 import 'package:client/features/auth/providers/auth_provider.dart';
@@ -22,9 +23,11 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _isSigningOut = false;
+  bool _isUploadingAvatar = false;
   Uint8List? _avatarBytes;
 
   Future<void> _pickAvatar() async {
+    if (_isUploadingAvatar) return;
     try {
       final image = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -34,15 +37,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (image == null) return;
       final bytes = await image.readAsBytes();
       if (!mounted) return;
-      setState(() => _avatarBytes = bytes);
+      setState(() {
+        _avatarBytes = bytes;
+        _isUploadingAvatar = true;
+      });
+      await context.read<AuthProvider>().uploadProfileImage(
+        bytes: bytes,
+        fileName: image.name,
+      );
+      if (!mounted) return;
+      setState(() => _avatarBytes = null);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile photo preview updated.')),
+        const SnackBar(content: Text('Profile photo updated.')),
+      );
+    } on AppException catch (error) {
+      if (!mounted) return;
+      setState(() => _avatarBytes = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
       );
     } catch (_) {
       if (!mounted) return;
+      setState(() => _avatarBytes = null);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open your photo library.')),
+        const SnackBar(content: Text('Could not upload your profile photo.')),
       );
+    } finally {
+      if (mounted) setState(() => _isUploadingAvatar = false);
     }
   }
 
@@ -120,16 +141,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 shape: const CircleBorder(),
                                 child: InkWell(
                                   customBorder: const CircleBorder(),
-                                  onTap: _pickAvatar,
+                                  onTap: _isUploadingAvatar ? null : _pickAvatar,
                                   child: SizedBox(
                                     width: 34,
                                     height: 34,
                                     child: Center(
-                                      child: FaIcon(
-                                        FontAwesomeIcons.plus,
-                                        size: 13,
-                                        color: colorScheme.onPrimary,
-                                      ),
+                                      child: _isUploadingAvatar
+                                          ? SizedBox.square(
+                                              dimension: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: colorScheme.onPrimary,
+                                              ),
+                                            )
+                                          : FaIcon(
+                                              FontAwesomeIcons.plus,
+                                              size: 13,
+                                              color: colorScheme.onPrimary,
+                                            ),
                                     ),
                                   ),
                                 ),

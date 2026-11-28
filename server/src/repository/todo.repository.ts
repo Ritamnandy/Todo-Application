@@ -32,13 +32,45 @@ class TodoRepository implements ITodoRepository
         {
             const data: Prisma.TaskUncheckedCreateInput = { userId, title: input.title };
             if ( input.description !== undefined ) data.description = input.description;
-            if ( input.priority !== undefined ) data.priority = input.priority;
-            if ( input.status !== undefined ) data.status = input.status;
-            if ( input.dueAt !== undefined ) data.dueAt = input.dueAt;
+            if ( input.priority !== undefined )
+            { 
+                data.priority = input.priority
+            } else
+            { 
+                data.priority = "low"
+            };
+            if ( input.status !== undefined )
+            { 
+                data.status = input.status 
+            } else
+            { 
+                data.status = "pending"
+            };
+            if ( input.dueAt !== undefined )
+            {
+                data.dueAt = input.dueAt
+            } else
+            {
+                data.dueAt = null
+            }
             return await prisma.task.create( { data } );
         } catch ( error )
         {
             this.handleError( error, "create" );
+        }
+    }
+
+    async getAll ( userId: string )
+    {
+        try
+        {
+            return await prisma.task.findMany( {
+                where: { userId },
+                orderBy: [ { createdAt: "desc" }, { id: "asc" } ],
+            } );
+        } catch ( error )
+        {
+            this.handleError( error, "get all" );
         }
     }
 
@@ -91,7 +123,7 @@ class TodoRepository implements ITodoRepository
                         { description: { contains: input.q, mode: "insensitive" } },
                     ],
                 } ),
-                ...(( input.dueAfter || input.dueBefore ) && {
+                ...( ( input.dueAfter || input.dueBefore ) && {
                     dueAt: {
                         ...( input.dueAfter && { gte: input.dueAfter } ),
                         ...( input.dueBefore && { lte: input.dueBefore } ),

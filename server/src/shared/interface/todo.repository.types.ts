@@ -9,6 +9,7 @@ export type TodoListResult = {
 export interface ITodoRepository
 {
     create: ( userId: string, input: CreateTodoInput ) => Promise<TaskModel>;
+    getAll: ( userId: string ) => Promise<TaskModel[]>;
     update: ( userId: string, todoId: string, input: UpdateTodoInput ) => Promise<TaskModel | null>;
     delete: ( userId: string, todoId: string ) => Promise<boolean>;
     filter: ( userId: string, input: FilterTodosInput ) => Promise<TodoListResult>;

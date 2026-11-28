@@ -150,7 +150,13 @@ class DioClient {
         queryParameters: queryParameters,
         options:
             options ??
-            (method == 'GET' ? null : Options(contentType: 'application/json')),
+            (method == 'GET'
+                ? null
+                : Options(
+                    contentType: data is FormData
+                        ? Headers.multipartFormDataContentType
+                        : 'application/json',
+                  )),
         cancelToken: cancelToken,
       );
     } on DioException catch (error) {

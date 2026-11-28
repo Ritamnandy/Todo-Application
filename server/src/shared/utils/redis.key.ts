@@ -32,9 +32,9 @@ const getUserAddressesKey = ( userId: string ) =>
 {
     return `user-addresses:${ userId }`
 }
-const userCacheKey = ( userId: string ) =>
+const userProfileCacheKey = ( userId: string ) =>
 {
-    return `user:${ userId }`;
+    return `user-profile:${ userId }`;
 }
 
 const OTP_RESEND_COOLDOWN = 60; // 1 minute
@@ -61,5 +61,5 @@ export
     FlashDealsKey,
     getAllProductsKey,
     getUserAddressesKey,
-    userCacheKey
+    userProfileCacheKey
 }
