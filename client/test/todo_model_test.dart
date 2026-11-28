@@ -92,11 +92,27 @@ void main() {
       final today = todo.copyWith(
         dueDate: DateTime.now(),
         status: TodoStatus.pending,
+        clearDueTime: true,
       );
       expect(today.isDueToday, isTrue);
 
       final completedToday = today.copyWith(status: TodoStatus.completed);
-      expect(completedToday.isDueToday, isFalse);
+      expect(completedToday.isDueToday, isTrue);
+
+      final now = DateTime.now();
+      final expiredAt = now.subtract(const Duration(minutes: 1));
+      final expiredTime = todo.copyWith(
+        dueDate: DateTime(now.year, now.month, now.day),
+        dueTime:
+            '${expiredAt.hour.toString().padLeft(2, '0')}:'
+            '${expiredAt.minute.toString().padLeft(2, '0')}',
+        status: TodoStatus.pending,
+      );
+      if (expiredAt.year == now.year &&
+          expiredAt.month == now.month &&
+          expiredAt.day == now.day) {
+        expect(expiredTime.isDueToday, isFalse);
+      }
     });
 
     test('CreateTodoRequest serialization', () {

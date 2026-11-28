@@ -23,7 +23,7 @@ export class TodoService
         const response = await this.repository.create( userId, input );
         if ( response )
         {
-            this.redisService.delete( this.todoGetAllKey( userId ) );
+            await this.redisService.delete( this.todoGetAllKey( userId ) );
         }
         return response;
     }

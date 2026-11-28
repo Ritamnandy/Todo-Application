@@ -5,12 +5,12 @@ import 'package:client/features/ai_chat/services/ai_chat_service.dart';
 
 /// Suggested prompts shown when the conversation is empty.
 const List<String> kSuggestedPrompts = [
-  'Create a task for tomorrow.',
+  "Add 'Review budget' as a high priority task.",
   'Show my pending tasks.',
   'Plan my day.',
   'What tasks are overdue?',
-  'Mark my Python task as completed.',
-  'Summarize my weekly productivity.',
+  "Mark 'Review budget' as completed.",
+  "Delete the task called 'Review budget'.",
 ];
 
 /// AI chat state and business logic.

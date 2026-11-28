@@ -16,7 +16,9 @@ import 'package:client/features/todos/screens/create_todo_screen.dart';
 import 'package:client/features/todos/screens/edit_todo_screen.dart';
 import 'package:client/features/todos/screens/todo_detail_screen.dart';
 import 'package:client/features/todos/screens/todo_list_screen.dart';
-import 'package:provider/provider.dart';
+import 'package:client/core/network/dio_client.dart';
+import 'package:client/core/storage/secure_storage.dart';
+import 'package:client/features/auth/services/auth_service.dart';
 
 /// Application router configured with [GoRouter].
 ///
@@ -25,11 +27,10 @@ import 'package:provider/provider.dart';
 ///   chat, profile, settings) and are redirected to /login.
 /// - Authenticated users cannot access auth routes (login, register, etc.)
 ///   and are redirected to /home.
-final GoRouter appRouter = GoRouter(
-  initialLocation: '/login',
+GoRouter createAppRouter(AuthProvider auth) => GoRouter(
+  initialLocation: '/splash',
+  refreshListenable: auth,
   redirect: (context, state) {
-    final auth = context.read<AuthProvider>();
-
     // While the authentication state is being restored (splash), do not
     // redirect so the splash screen can render.
     if (!auth.isInitialized) return null;
@@ -126,4 +127,17 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
   ],
+);
+
+// Kept for router-level tests and existing consumers. The app itself creates
+// a provider-backed router in MyApp so authentication changes refresh routes.
+final _testSecureStorage = SecureStorage(InMemorySecureStorageBackend());
+final GoRouter appRouter = createAppRouter(
+  AuthProvider(
+    authService: AuthService(
+      dioClient: DioClient(baseUrl: ''),
+      secureStorage: _testSecureStorage,
+    ),
+    secureStorage: _testSecureStorage,
+  ),
 );

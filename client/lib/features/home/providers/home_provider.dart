@@ -53,18 +53,21 @@ class HomeProvider extends ChangeNotifier {
   }
 
   /// Loads dashboard statistics computed from the latest todos.
-  Future<void> loadDashboard() async {
+  Future<void> loadDashboard([List<Todo>? todos]) async {
+    if (_isLoading) return;
     _setLoading(true);
     _error = null;
     try {
-      final todos = await todoService.getTodos();
+      final dashboardTodos = todos ?? await todoService.getTodos();
       _stats = DashboardStats(
-        total: todos.length,
-        completed: todos.where((t) => t.isCompleted).length,
-        pending: todos.where((t) => t.status == TodoStatus.pending).length,
-        overdue: todos.where((t) => t.isOverdue).length,
-        today: todos.where((t) => t.isDueToday).length,
-        upcoming: todos.where((t) {
+        total: dashboardTodos.length,
+        completed: dashboardTodos.where((t) => t.isCompleted).length,
+        pending: dashboardTodos
+            .where((t) => t.status == TodoStatus.pending)
+            .length,
+        overdue: dashboardTodos.where((t) => t.isOverdue).length,
+        today: dashboardTodos.where((t) => t.isDueToday).length,
+        upcoming: dashboardTodos.where((t) {
           if (t.isCompleted || t.dueDate == null) return false;
           return !AppDateUtils.isToday(t.dueDate!) &&
               t.dueDate!.isAfter(DateTime.now());

@@ -11,9 +11,37 @@ class SuggestedPromptChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ActionChip(
-      label: Text(prompt, style: AppTextStyles.labelMedium(context)),
-      onPressed: () => context.read<AiChatProvider>().sendMessage(prompt),
+    final colorScheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => context.read<AiChatProvider>().sendMessage(prompt),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 280),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: colorScheme.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.arrow_outward_rounded,
+              size: 17,
+              color: colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                prompt,
+                style: AppTextStyles.labelMedium(context)
+                    .copyWith(color: colorScheme.onSurface),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

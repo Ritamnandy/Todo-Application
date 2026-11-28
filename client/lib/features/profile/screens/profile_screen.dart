@@ -4,13 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:client/app/theme/app_colors.dart';
 import 'package:client/app/theme/app_text_styles.dart';
 import 'package:client/core/constants/app_constants.dart';
 import 'package:client/core/errors/app_exception.dart';
 import 'package:client/core/utils/date_utils.dart';
 import 'package:client/core/widgets/app_card.dart';
 import 'package:client/features/auth/providers/auth_provider.dart';
-import 'package:client/features/profile/providers/profile_provider.dart';
 import 'package:provider/provider.dart';
 
 /// Profile screen showing account information and logout.
@@ -47,15 +47,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (!mounted) return;
       setState(() => _avatarBytes = null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile photo updated.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Profile photo updated.')));
     } on AppException catch (error) {
       if (!mounted) return;
       setState(() => _avatarBytes = null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _avatarBytes = null);
@@ -68,64 +67,100 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ProfileProvider>().loadProfile();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: const Text('My Profile'),
+        actions: [
+          IconButton(
+            tooltip: 'Edit profile',
+            onPressed: () => context.push('/profile/edit'),
+            icon: const FaIcon(FontAwesomeIcons.userPen, size: 18),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppCard(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                color: colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(24),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+                decoration: BoxDecoration(
+                  gradient: AppColors.primaryGradient,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colorScheme.primary.withValues(alpha: 0.2),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
                 child: Column(
                   children: [
                     SizedBox(
-                      width: 104,
-                      height: 104,
+                      width: 108,
+                      height: 108,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
-                          CircleAvatar(
-                            radius: 48,
-                            backgroundColor: colorScheme.primaryContainer,
-                            child: ClipOval(
-                              child: SizedBox.expand(
-                                child: _avatarBytes != null
-                                    ? Image.memory(
-                                        _avatarBytes!,
-                                        fit: BoxFit.cover,
-                                      )
-                                    : (user?.avatarUrl?.isNotEmpty ?? false)
-                                    ? Image.network(
-                                        user!.avatarUrl!,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => FaIcon(
-                                          FontAwesomeIcons.user,
-                                          size: 38,
-                                          color: colorScheme.onPrimaryContainer,
+                          Container(
+                            width: 96,
+                            height: 96,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.75),
+                                width: 2,
+                              ),
+                            ),
+                            child: CircleAvatar(
+                              backgroundColor: colorScheme.primaryContainer,
+                              child: ClipOval(
+                                child: SizedBox.expand(
+                                  child: _avatarBytes != null
+                                      ? Image.memory(
+                                          _avatarBytes!,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : (user?.avatarUrl?.isNotEmpty ?? false)
+                                      ? Image.network(
+                                          user!.avatarUrl!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => Center(
+                                            child: Text(
+                                              user.initials,
+                                              style:
+                                                  AppTextStyles.headlineMedium(
+                                                    context,
+                                                    fontWeight: FontWeight.w700,
+                                                  ).copyWith(
+                                                    color: colorScheme.primary,
+                                                  ),
+                                            ),
+                                          ),
+                                        )
+                                      : Center(
+                                          child: Text(
+                                            user?.initials ?? 'U',
+                                            style:
+                                                AppTextStyles.headlineMedium(
+                                                  context,
+                                                  fontWeight: FontWeight.w700,
+                                                ).copyWith(
+                                                  color: colorScheme.primary,
+                                                ),
+                                          ),
                                         ),
-                                      )
-                                    : FaIcon(
-                                        FontAwesomeIcons.user,
-                                        size: 38,
-                                        color: colorScheme.onPrimaryContainer,
-                                      ),
+                                ),
                               ),
                             ),
                           ),
@@ -136,12 +171,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               button: true,
                               label: 'Add profile photo',
                               child: Material(
-                                color: colorScheme.primary,
+                                color: Colors.white,
                                 elevation: 2,
                                 shape: const CircleBorder(),
                                 child: InkWell(
                                   customBorder: const CircleBorder(),
-                                  onTap: _isUploadingAvatar ? null : _pickAvatar,
+                                  onTap: _isUploadingAvatar
+                                      ? null
+                                      : _pickAvatar,
                                   child: SizedBox(
                                     width: 34,
                                     height: 34,
@@ -151,13 +188,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               dimension: 16,
                                               child: CircularProgressIndicator(
                                                 strokeWidth: 2,
-                                                color: colorScheme.onPrimary,
+                                                color: colorScheme.primary,
                                               ),
                                             )
                                           : FaIcon(
                                               FontAwesomeIcons.plus,
                                               size: 13,
-                                              color: colorScheme.onPrimary,
+                                              color: colorScheme.primary,
                                             ),
                                     ),
                                   ),
@@ -171,72 +208,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 16),
                     Text(
                       user?.fullName ?? 'Unknown user',
-                      style: AppTextStyles.headlineSmall(context)
-                          .copyWith(fontWeight: FontWeight.w700),
+                      style: AppTextStyles.headlineSmall(context).copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 5),
                     Text(
                       user?.email ?? 'No email available',
-                      style: AppTextStyles.bodyMedium(context)
-                          .copyWith(color: colorScheme.onSurfaceVariant),
+                      style: AppTextStyles.bodyMedium(
+                        context,
+                      ).copyWith(color: Colors.white.withValues(alpha: 0.82)),
                       textAlign: TextAlign.center,
                     ),
-                    if (user?.createdAt != null) ...[
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
+                    const SizedBox(height: 18),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _ProfileBadge(
+                          icon: user?.emailVerified == true
+                              ? Icons.verified_rounded
+                              : Icons.info_outline_rounded,
+                          label: user?.emailVerified == true
+                              ? 'Email verified'
+                              : 'Email not verified',
+                          backgroundColor: Colors.white.withValues(alpha: 0.16),
+                          foregroundColor: Colors.white,
                         ),
-                        decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            FaIcon(
-                              FontAwesomeIcons.calendarCheck,
-                              size: 13,
-                              color: colorScheme.primary,
+                        if (user?.createdAt != null)
+                          _ProfileBadge(
+                            icon: Icons.calendar_month_rounded,
+                            label:
+                                'Member since ${AppDateUtils.formatDate(user!.createdAt!)}',
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.16,
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Member since ${AppDateUtils.formatDate(user!.createdAt!)}',
-                              style: AppTextStyles.labelSmall(
-                                context,
-                              ).copyWith(color: colorScheme.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                            foregroundColor: Colors.white,
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 28),
-              Text(
-                'Account',
-                style: AppTextStyles.headlineSmall(context)
-                    .copyWith(fontWeight: FontWeight.w700),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Account settings',
+                          style: AppTextStyles.headlineSmall(context)
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Manage your personal details.',
+                          style: AppTextStyles.bodySmall(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Manage your personal details and security.',
-                style: AppTextStyles.bodySmall(context)
-                    .copyWith(color: colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               AppCard(
                 padding: const EdgeInsets.symmetric(vertical: 4),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(22),
                 child: Column(
                   children: [
                     _ProfileListTile(
                       icon: FontAwesomeIcons.userPen,
                       title: 'Edit profile',
-                      subtitle: 'Update your name and email',
+                      subtitle: 'Change your name and profile photo',
                       onTap: () => context.push('/profile/edit'),
                     ),
                   ],
@@ -268,11 +318,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   textStyle: AppTextStyles.buttonMedium(context),
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                'v${AppConstants.version}',
-                style: AppTextStyles.labelSmall(context)
-                    .copyWith(color: colorScheme.onSurfaceVariant),
+              const SizedBox(height: 24),
+              Center(
+                child: Text(
+                  '${AppConstants.appName}  •  v${AppConstants.version}',
+                  style: AppTextStyles.labelSmall(context)
+                      .copyWith(color: colorScheme.onSurfaceVariant),
+                ),
               ),
             ],
           ),
@@ -309,6 +361,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
         context.go('/login');
       }
     }
+  }
+}
+
+class _ProfileBadge extends StatelessWidget {
+  const _ProfileBadge({
+    required this.icon,
+    required this.label,
+    required this.backgroundColor,
+    required this.foregroundColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color backgroundColor;
+  final Color foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: foregroundColor.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: foregroundColor),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: AppTextStyles.labelSmall(context)
+                .copyWith(color: foregroundColor, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -5,7 +5,7 @@ class AppConstants {
   AppConstants._();
 
   /// Display name of the application.
-  static const String appName = 'TodoAI';
+  static const String appName = 'Taskify';
 
   /// Current application version (pubspec version).
   static const String version = '1.0.0';

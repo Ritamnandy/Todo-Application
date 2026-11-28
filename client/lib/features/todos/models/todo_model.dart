@@ -78,8 +78,21 @@ class Todo {
 
   /// True when the task is due today.
   bool get isDueToday {
-    if (dueDate == null || isCompleted) return false;
-    return AppDateUtils.isToday(dueDate!);
+    if (dueDate == null) return false;
+    if (!AppDateUtils.isToday(dueDate!)) return false;
+
+    final time = dueTimeOfDay;
+    if (time == null) return true;
+
+    final now = DateTime.now();
+    final deadline = DateTime(
+      dueDate!.year,
+      dueDate!.month,
+      dueDate!.day,
+      time.hour,
+      time.minute,
+    );
+    return !now.isAfter(deadline);
   }
 
   /// Parses the stored "HH:mm" due time into a [TimeOfDay].
@@ -159,6 +172,7 @@ class Todo {
     TodoStatus? status,
     DateTime? dueDate,
     String? dueTime,
+    bool clearDueTime = false,
     DateTime? createdAt,
     DateTime? updatedAt,
     String? userId,
@@ -170,7 +184,7 @@ class Todo {
       priority: priority ?? this.priority,
       status: status ?? this.status,
       dueDate: dueDate ?? this.dueDate,
-      dueTime: dueTime ?? this.dueTime,
+      dueTime: clearDueTime ? null : dueTime ?? this.dueTime,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       userId: userId ?? this.userId,

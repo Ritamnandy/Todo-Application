@@ -1,7 +1,22 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:client/features/ai_chat/providers/ai_chat_provider.dart';
 import 'package:provider/provider.dart';
+
+const _chatInputHints = [
+  'Ask about your tasks',
+  'What should I focus on today?',
+  'Show me tasks due today',
+  'Which tasks are overdue?',
+  'Add a new task to my list',
+  'Mark a task as completed',
+  "Update a task's due date",
+  'Find my highest-priority task',
+  'Help me plan my day',
+  'Delete a task I no longer need',
+];
 
 /// Codex-style multiline composer for the AI assistant.
 class ChatInput extends StatefulWidget {
@@ -16,9 +31,24 @@ class _ChatInputState extends State<ChatInput> {
   final _focusNode = FocusNode();
   bool _hasText = false;
   bool _isFocused = false;
+  int _hintIndex = 0;
+  late final Timer _hintTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _hintTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted) return;
+      if (_hasText || context.read<AiChatProvider>().isLoading) return;
+      setState(() {
+        _hintIndex = (_hintIndex + 1) % _chatInputHints.length;
+      });
+    });
+  }
 
   @override
   void dispose() {
+    _hintTimer.cancel();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -143,35 +173,98 @@ class _ChatInputState extends State<ChatInput> {
                     setState(() => _isFocused = focused);
                   }
                 },
-                child: TextField(
-                  controller: _controller,
-                  focusNode: _focusNode,
-                  enabled: !provider.isLoading,
-                  minLines: 1,
-                  maxLines: 5,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _send(),
-                  onChanged: (text) {
-                    final hasText = text.trim().isNotEmpty;
-                    if (_hasText != hasText) {
-                      setState(() => _hasText = hasText);
-                    }
-                  },
-                  style: Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(color: colorScheme.onSurface),
-                  decoration: InputDecoration(
-                    hintText: provider.isLoading
-                        ? 'AI is thinking…'
-                        : 'Ask about your tasks',
-                    hintStyle: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: colorScheme.onSurfaceVariant),
-                    filled: false,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 9),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
+                child: Semantics(
+                  hint: provider.isLoading
+                      ? 'AI is thinking'
+                      : _chatInputHints[_hintIndex],
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      TextField(
+                        controller: _controller,
+                        focusNode: _focusNode,
+                        enabled: !provider.isLoading,
+                        minLines: 1,
+                        maxLines: 5,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        onChanged: (text) {
+                          final hasText = text.trim().isNotEmpty;
+                          if (_hasText != hasText) {
+                            setState(() => _hasText = hasText);
+                          }
+                        },
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(color: colorScheme.onSurface),
+                        decoration: const InputDecoration(
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 9),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                        ),
+                      ),
+                      if (!_hasText)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: ClipRect(
+                                child: AnimatedSwitcher(
+                                  key: const ValueKey('chat-hint-switcher'),
+                                  duration: const Duration(milliseconds: 420),
+                                  switchInCurve: Curves.easeOutCubic,
+                                  switchOutCurve: Curves.easeInCubic,
+                                  transitionBuilder: (child, animation) {
+                                    final curvedAnimation = CurvedAnimation(
+                                      parent: animation,
+                                      curve: Curves.easeOutCubic,
+                                      reverseCurve: Curves.easeInCubic,
+                                    );
+                                    final slide = Tween<Offset>(
+                                      begin: const Offset(0, 0.45),
+                                      end: Offset.zero,
+                                    ).animate(curvedAnimation);
+                                    final scale = Tween<double>(
+                                      begin: 0.97,
+                                      end: 1,
+                                    ).animate(curvedAnimation);
+                                    return FadeTransition(
+                                      opacity: curvedAnimation,
+                                      child: SlideTransition(
+                                        position: slide,
+                                        child: ScaleTransition(
+                                          scale: scale,
+                                          alignment: Alignment.centerLeft,
+                                          child: child,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: Text(
+                                    provider.isLoading
+                                        ? 'AI is thinking…'
+                                        : _chatInputHints[_hintIndex],
+                                    key: ValueKey(
+                                      provider.isLoading
+                                          ? 'thinking'
+                                          : _hintIndex,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.bodyLarge
+                                        ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

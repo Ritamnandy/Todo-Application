@@ -10,6 +10,8 @@ import 'package:client/core/widgets/app_card.dart';
 import 'package:client/features/todos/providers/todo_provider.dart';
 import 'package:client/features/todos/widgets/priority_chip.dart';
 import 'package:provider/provider.dart';
+import 'package:client/core/widgets/app_snackbar.dart';
+import 'package:client/features/home/providers/home_provider.dart';
 
 /// A single todo item displayed in lists.
 class TodoItem extends StatelessWidget {
@@ -34,7 +36,14 @@ class TodoItem extends StatelessWidget {
             children: [
               Checkbox(
                 value: todo.isCompleted,
-                onChanged: (_) => provider.toggleTodo(todo.id),
+                onChanged: (_) async {
+                  await provider.toggleTodo(todo.id);
+                  if (context.mounted) {
+                    await context.read<HomeProvider>().loadDashboard(
+                      provider.todos,
+                    );
+                  }
+                },
                 activeColor: colorScheme.primary,
               ),
               const SizedBox(width: 12),
@@ -65,7 +74,7 @@ class TodoItem extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.error.withOpacity(0.1),
+                              color: AppColors.error.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -122,14 +131,68 @@ class TodoItem extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton(
+              PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert),
-                onPressed: () => context.push('/todos/${todo.id}'),
+                onSelected: (value) async {
+                  if (value == 'open') {
+                    context.push('/todos/${todo.id}');
+                  } else if (value == 'delete') {
+                    await _confirmDelete(context, provider);
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'open', child: Text('View task')),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      'Delete task',
+                      style: TextStyle(color: AppColors.error),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    TodoProvider provider,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete task'),
+        content: Text('Delete "${todo.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    await provider.deleteTodo(todo.id);
+    if (!context.mounted) return;
+    if (provider.error == null) {
+      await context.read<HomeProvider>().loadDashboard(provider.todos);
+      if (context.mounted) {
+        AppSnackBar.show(context, message: 'Task deleted');
+      }
+    } else {
+      AppSnackBar.show(context, message: provider.error!, isError: true);
+    }
   }
 }

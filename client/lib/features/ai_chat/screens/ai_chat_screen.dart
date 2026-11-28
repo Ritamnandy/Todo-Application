@@ -16,7 +16,8 @@ class AiChatScreen extends StatefulWidget {
 
 class _AiChatScreenState extends State<AiChatScreen> {
   final _scrollController = ScrollController();
-  bool _shouldScroll = false;
+  int _lastMessageCount = 0;
+  bool _wasLoading = false;
 
   @override
   void dispose() {
@@ -25,26 +26,64 @@ class _AiChatScreenState extends State<AiChatScreen> {
   }
 
   @override
-  void didUpdateWidget(covariant AiChatScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _shouldScroll = true;
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (_shouldScroll) {
-      _shouldScroll = false;
+    final provider = context.watch<AiChatProvider>();
+    final stateChanged =
+        provider.messages.length != _lastMessageCount ||
+        provider.isLoading != _wasLoading;
+    _lastMessageCount = provider.messages.length;
+    _wasLoading = provider.isLoading;
+    if (stateChanged) {
       WidgetsBinding.instance.addPostFrameCallback(_scrollToEnd);
     }
-
-    final provider = context.watch<AiChatProvider>();
-    // final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('AI Assistant'),
+          scrolledUnderElevation: 0,
+          backgroundColor: colorScheme.surface,
+          surfaceTintColor: Colors.transparent,
+          titleSpacing: 16,
+          title: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF6D4AFF), Color(0xFF06B6D4)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_outlined,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'AI Agent',
+                      style: AppTextStyles.bodyLarge(context)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      provider.isLoading ? 'Thinking…' : 'Task assistant',
+                      style: AppTextStyles.labelSmall(context)
+                          .copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           actions: [
             if (provider.messages.isNotEmpty)
               IconButton(
@@ -52,11 +91,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 tooltip: 'New chat',
                 onPressed: () => provider.clearConversation(),
               ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              onPressed: _showClearConfirmation,
-              tooltip: 'Clear conversation',
-            ),
+            if (provider.messages.isNotEmpty)
+              IconButton(
+                icon: const Icon(Icons.more_horiz),
+                onPressed: _showClearConfirmation,
+                tooltip: 'Conversation options',
+              ),
+            const SizedBox(width: 4),
           ],
         ),
         body: Column(
@@ -90,7 +131,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       builder: (context, constraints) {
         final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
         final compact = keyboardVisible || constraints.maxHeight < 440;
-        final verticalPadding = compact ? 12.0 : 24.0;
+        final verticalPadding = compact ? 8.0 : 20.0;
         final minContentHeight = (constraints.maxHeight - verticalPadding * 2)
             .clamp(0.0, double.infinity);
 
@@ -106,28 +147,47 @@ class _AiChatScreenState extends State<AiChatScreen> {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.chat_bubble_outline,
-                  size: compact ? 48 : 72,
-                  color: colorScheme.primary,
+                Container(
+                  width: compact ? 52 : 64,
+                  height: compact ? 52 : 64,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF6D4AFF), Color(0xFF06B6D4)],
+                    ),
+                    borderRadius: BorderRadius.circular(compact ? 16 : 20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colorScheme.primary.withValues(alpha: 0.18),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.auto_awesome_outlined,
+                    size: compact ? 26 : 32,
+                    color: Colors.white,
+                  ),
                 ),
-                SizedBox(height: compact ? 12 : 20),
+                SizedBox(height: compact ? 10 : 18),
                 Text(
-                  'Ask your AI assistant',
+                  'What can I help with?',
                   style: AppTextStyles.headlineMedium(
                     context,
                     fontWeight: FontWeight.w600,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                SizedBox(height: compact ? 8 : 12),
+                SizedBox(height: compact ? 6 : 8),
                 Text(
-                  'Try: "Show my pending tasks" or "Plan my day"',
+                  'Manage tasks, plan your day, or find overdue work.',
                   style: AppTextStyles.bodyMedium(context)
                       .copyWith(color: colorScheme.onSurfaceVariant),
                   textAlign: TextAlign.center,
                 ),
-                SizedBox(height: compact ? 16 : 32),
+                SizedBox(height: compact ? 12 : 24),
                 if (keyboardVisible)
                   SizedBox(
                     height: 48,
@@ -162,24 +222,55 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget _buildTypingIndicator(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 10,
-            height: 10,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation(colorScheme.primary),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [colorScheme.primary, colorScheme.secondary],
+              ),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.auto_awesome_outlined,
+              size: 16,
+              color: Colors.white,
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            'AI is typing',
-            style: AppTextStyles.labelSmall(context).copyWith(
-              color: colorScheme.onSurfaceVariant,
-              fontStyle: FontStyle.italic,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
+                bottomLeft: Radius.circular(4),
+                bottomRight: Radius.circular(18),
+              ),
+              border: Border.all(color: colorScheme.outlineVariant),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation(colorScheme.primary),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Thinking',
+                  style: AppTextStyles.labelMedium(context)
+                      .copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+              ],
             ),
           ),
         ],

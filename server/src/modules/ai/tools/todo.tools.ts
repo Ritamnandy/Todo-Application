@@ -26,6 +26,8 @@ const toToolTodo = ( todo: {
     updatedAt: todo.updatedAt,
 } );
 
+type ToolTodo = Parameters<typeof toToolTodo>[0];
+
 export function createTodoTools ( userId: string )
 {
     const createTodo = tool(
@@ -54,16 +56,26 @@ export function createTodoTools ( userId: string )
     const getTodos = tool(
         async ( { status, priority, query } ) =>
         {
-            const result = await todoService.filter( userId, {
-                page: 1,
-                pageSize: 25,
-                sortBy: "createdAt",
-                sortOrder: "desc",
-                ...( status && { status } ),
-                ...( priority && { priority } ),
-                ...( query && { q: query } ),
+            const todos: ToolTodo[] = await todoService.getAll( userId );
+            const normalizedQuery = query?.toLocaleLowerCase();
+            const matchingTodos = todos.filter( ( todo ) =>
+                ( !status || todo.status === status ) &&
+                ( !priority || todo.priority === priority ) &&
+                ( !normalizedQuery ||
+                    todo.title.toLocaleLowerCase().includes( normalizedQuery ) ||
+                    ( todo.description ?? "" ).toLocaleLowerCase().includes( normalizedQuery ) )
+            );
+            const pageSize = 25;
+            return JSON.stringify( {
+                success: true,
+                items: matchingTodos.slice( 0, pageSize ).map( toToolTodo ),
+                pagination: {
+                    page: 1,
+                    pageSize,
+                    total: matchingTodos.length,
+                    totalPages: Math.ceil( matchingTodos.length / pageSize ),
+                },
             } );
-            return JSON.stringify( { success: true, items: result.items.map( toToolTodo ), pagination: result.pagination } );
         },
         {
             name: "get_todos",
@@ -104,5 +116,24 @@ export function createTodoTools ( userId: string )
         }
     );
 
-    return [ createTodo, getTodos, updateTodo ];
+    const deleteTodo = tool(
+        async ( { todoId } ) =>
+        {
+            const result = await todoService.delete( userId, todoId );
+            return JSON.stringify( {
+                success: true,
+                todoId,
+                message: result.message,
+            } );
+        },
+        {
+            name: "delete_todo",
+            description: "Permanently delete one of the authenticated user's todos only after an explicit delete request. First identify the exact todo using get_todos; never guess an ID or delete multiple todos.",
+            schema: z.object( {
+                todoId: z.string().trim().min( 1 ).max( 64 ),
+            } ).strict(),
+        }
+    );
+
+    return [ createTodo, getTodos, updateTodo, deleteTodo ];
 }

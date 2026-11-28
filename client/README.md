@@ -1,4 +1,4 @@
-# TodoAI Flutter client
+# Taskify Flutter client
 
 See [API.md](docs/API.md) for endpoint paths, request and response examples,
 authentication behavior, and local API setup.

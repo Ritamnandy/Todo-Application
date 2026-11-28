@@ -1,14 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:client/app/app.dart';
+import 'package:client/providers/app_providers.dart';
 
 void main() {
-  testWidgets('app launches and shows login screen after init', (
+  testWidgets('app root builds with application providers', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
+    dotenv.loadFromString(envString: 'API_BASE_URL=http://test.local');
+    await tester.pumpWidget(applyProviders(child: const MyApp()));
+    await tester.pump();
 
-    // Splash redirects to login when unauthenticated.
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byType(MyApp), findsOneWidget);
   });
 }

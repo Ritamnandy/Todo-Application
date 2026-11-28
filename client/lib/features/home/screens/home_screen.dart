@@ -34,9 +34,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadData() async {
     final homeProvider = context.read<HomeProvider>();
     final todoProvider = context.read<TodoProvider>();
-    await homeProvider.loadDashboard();
-    if (!mounted) return;
     await todoProvider.loadTodos();
+    if (!mounted) return;
+    await homeProvider.loadDashboard(todoProvider.todos);
   }
 
   String _greeting({DateTime? now}) {

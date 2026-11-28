@@ -1,4 +1,4 @@
-# TodoAI API Guide
+# Taskify API Guide
 
 This document describes the HTTP API implemented in `server/` and called by the
 Flutter client in `client/lib/`.

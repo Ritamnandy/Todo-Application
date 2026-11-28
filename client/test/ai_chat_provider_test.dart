@@ -1,6 +1,9 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:client/features/ai_chat/models/chat_message.dart';
 import 'package:client/features/ai_chat/providers/ai_chat_provider.dart';
+import 'package:client/features/ai_chat/widgets/chat_input.dart';
 
 import 'fakes/fake_ai_chat_service.dart';
 
@@ -74,6 +77,45 @@ void main() {
     test('suggested prompts are available', () {
       expect(provider.suggestedPrompts, isNotEmpty);
       expect(provider.suggestedPrompts, contains('Show my pending tasks.'));
+      expect(
+        provider.suggestedPrompts,
+        contains("Add 'Review budget' as a high priority task."),
+      );
+      expect(
+        provider.suggestedPrompts,
+        contains("Mark 'Review budget' as completed."),
+      );
+      expect(
+        provider.suggestedPrompts,
+        contains("Delete the task called 'Review budget'."),
+      );
     });
+  });
+
+  testWidgets('chat composer rotates task hints every 3 seconds', (
+    tester,
+  ) async {
+    final provider = AiChatProvider(aiChatService: FakeAiChatService());
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: const MaterialApp(home: Scaffold(body: ChatInput())),
+      ),
+    );
+
+    expect(find.text('Ask about your tasks'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('chat-hint-switcher')),
+        matching: find.byType(FadeTransition),
+      ),
+      findsNWidgets(2),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('What should I focus on today?'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

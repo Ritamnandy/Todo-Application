@@ -109,68 +109,104 @@ class _TodoListScreenState extends State<TodoListScreen> {
                   ),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    children: [
-                      _FilterChip(
-                        label: 'All',
-                        selected:
-                            _statusFilter == null && _priorityFilter == null,
-                        onSelected: (_) => _clearFilters(),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                sliver: SliverToBoxAdapter(
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
                       ),
-                      _FilterChip(
-                        label: 'Pending',
-                        selected: _statusFilter == 'pending',
-                        onSelected: (_) {
-                          setState(() => _statusFilter = 'pending');
-                          _applyFilters();
-                        },
-                      ),
-                      _FilterChip(
-                        label: 'In Progress',
-                        selected: _statusFilter == 'in_progress',
-                        onSelected: (_) {
-                          setState(() => _statusFilter = 'in_progress');
-                          _applyFilters();
-                        },
-                      ),
-                      _FilterChip(
-                        label: 'Completed',
-                        selected: _statusFilter == 'completed',
-                        onSelected: (_) {
-                          setState(() => _statusFilter = 'completed');
-                          _applyFilters();
-                        },
-                      ),
-                      _FilterChip(
-                        label: 'Low',
-                        selected: _priorityFilter == 'low',
-                        onSelected: (_) {
-                          setState(() => _priorityFilter = 'low');
-                          _applyFilters();
-                        },
-                      ),
-                      _FilterChip(
-                        label: 'Medium',
-                        selected: _priorityFilter == 'medium',
-                        onSelected: (_) {
-                          setState(() => _priorityFilter = 'medium');
-                          _applyFilters();
-                        },
-                      ),
-                      _FilterChip(
-                        label: 'High',
-                        selected: _priorityFilter == 'high',
-                        onSelected: (_) {
-                          setState(() => _priorityFilter = 'high');
-                          _applyFilters();
-                        },
-                      ),
-                    ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _SelectionRow(
+                          label: 'STATUS',
+                          choices: [
+                            _SelectionChoice(
+                              label: 'All',
+                              icon: Icons.grid_view_rounded,
+                              selected:
+                                  _statusFilter == null &&
+                                  _priorityFilter == null,
+                              onTap: _clearFilters,
+                            ),
+                            _SelectionChoice(
+                              label: 'Pending',
+                              icon: Icons.radio_button_unchecked_rounded,
+                              selected: _statusFilter == 'pending',
+                              onTap: () {
+                                setState(() => _statusFilter = 'pending');
+                                _applyFilters();
+                              },
+                            ),
+                            _SelectionChoice(
+                              label: 'In progress',
+                              icon: Icons.timelapse_rounded,
+                              selected: _statusFilter == 'in_progress',
+                              onTap: () {
+                                setState(() => _statusFilter = 'in_progress');
+                                _applyFilters();
+                              },
+                            ),
+                            _SelectionChoice(
+                              label: 'Completed',
+                              icon: Icons.check_circle_outline_rounded,
+                              selected: _statusFilter == 'completed',
+                              onTap: () {
+                                setState(() => _statusFilter = 'completed');
+                                _applyFilters();
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        _SelectionRow(
+                          label: 'PRIORITY',
+                          choices: [
+                            _SelectionChoice(
+                              label: 'Low',
+                              selected: _priorityFilter == 'low',
+                              onTap: () {
+                                setState(
+                                  () => _priorityFilter =
+                                      _priorityFilter == 'low' ? null : 'low',
+                                );
+                                _applyFilters();
+                              },
+                            ),
+                            _SelectionChoice(
+                              label: 'Medium',
+                              selected: _priorityFilter == 'medium',
+                              onTap: () {
+                                setState(
+                                  () => _priorityFilter =
+                                      _priorityFilter == 'medium'
+                                      ? null
+                                      : 'medium',
+                                );
+                                _applyFilters();
+                              },
+                            ),
+                            _SelectionChoice(
+                              label: 'High',
+                              selected: _priorityFilter == 'high',
+                              onTap: () {
+                                setState(
+                                  () => _priorityFilter =
+                                      _priorityFilter == 'high' ? null : 'high',
+                                );
+                                _applyFilters();
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -278,37 +314,104 @@ class _TodoListScreenState extends State<TodoListScreen> {
   }
 }
 
-/// Simple choice chip for filters.
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
+class _SelectionChoice {
+  const _SelectionChoice({
     required this.label,
     required this.selected,
-    required this.onSelected,
+    required this.onTap,
+    this.icon,
   });
 
   final String label;
+  final IconData? icon;
   final bool selected;
-  final ValueChanged<bool> onSelected;
+  final VoidCallback onTap;
+}
+
+class _SelectionRow extends StatelessWidget {
+  const _SelectionRow({required this.label, required this.choices});
+
+  final String label;
+  final List<_SelectionChoice> choices;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: onSelected,
-        selectedColor: colorScheme.primary.withOpacity(0.15),
-        checkmarkColor: colorScheme.primary,
-        labelStyle: TextStyle(
-          color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Text(
+            label,
+            style: AppTextStyles.labelSmall(context).copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
+          ),
         ),
-        side: BorderSide(
-          color: selected ? colorScheme.primary : colorScheme.outlineVariant,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (var index = 0; index < choices.length; index++) ...[
+                if (index > 0) const SizedBox(width: 8),
+                _SelectionPill(choice: choices[index]),
+              ],
+            ],
+          ),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ],
+    );
+  }
+}
+
+class _SelectionPill extends StatelessWidget {
+  const _SelectionPill({required this.choice});
+
+  final _SelectionChoice choice;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Material(
+      color: choice.selected
+          ? colorScheme.primary
+          : colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: choice.onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (choice.icon != null) ...[
+                Icon(
+                  choice.icon,
+                  size: 16,
+                  color: choice.selected
+                      ? colorScheme.onPrimary
+                      : colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                choice.label,
+                style: AppTextStyles.labelMedium(context).copyWith(
+                  color: choice.selected
+                      ? colorScheme.onPrimary
+                      : colorScheme.onSurfaceVariant,
+                  fontWeight: choice.selected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
