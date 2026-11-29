@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { todoService } from "./todo.service.js";
+import { todoService } from "./todo.instance.js";
 import { asyncHandler } from "../../shared/utils/asyncHandler.js";
 import { ApiError } from "../../shared/utils/apiError.js";
 import { ApiResponse } from "../../shared/utils/apiResponse.js";

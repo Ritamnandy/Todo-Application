@@ -1,6 +1,6 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
-import { todoService } from "../../todo/todo.service.js";
+import { todoService } from "../../todo/todo.instance.js";
 
 const statusSchema = z.enum( [ "pending", "in_progress", "completed", "cancelled" ] );
 const prioritySchema = z.enum( [ "low", "medium", "high" ] );

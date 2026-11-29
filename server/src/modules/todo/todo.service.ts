@@ -1,9 +1,7 @@
 import type { ITodoRepository } from "../../shared/interface/todo.repository.types.js";
 import { ApiError } from "../../shared/utils/apiError.js";
-import { todoRepository } from "../../repository/todo.repository.js";
 import type { CreateTodoInput, FilterTodosInput, UpdateTodoInput } from "./todo.validator.js";
 import type { ICacheRepository } from "../../shared/interface/redis.repository.types.js";
-import { cacheRepository } from "../../repository/redis.repositoy.js";
 import { logger } from "../../shared/utils/logger.js";
 
 export class TodoService
@@ -110,4 +108,3 @@ export class TodoService
     }
 }
 
-export const todoService = new TodoService( todoRepository, cacheRepository );

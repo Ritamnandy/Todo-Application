@@ -1,5 +1,5 @@
 import { asyncHandler } from "../../shared/utils/asyncHandler.js";
-import { authServices } from "./auth.service.js"
+import { authServices } from "./auth.instance.js"
 import { ApiResponse } from "../../shared/utils/apiResponse.js";
 import type { Request, Response } from "express";
 import { ApiError } from "../../shared/utils/apiError.js";

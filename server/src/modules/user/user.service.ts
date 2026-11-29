@@ -5,8 +5,6 @@ import { unlink, writeFile } from "node:fs/promises";
 import type { ICacheRepository } from "../../shared/interface/redis.repository.types.js";
 import type { IUserProfileRepository, PublicUser } from "../../shared/interface/user.repository.types.js";
 import type { UpdateProfileInput } from "./user.validator.js";
-import { userRepository } from "../../repository/user.repository.js";
-import { cacheRepository } from "../../repository/redis.repositoy.js";
 import { userProfileCacheKey, PROFILE_DATA_EXPIRY } from "../../shared/utils/redis.key.js";
 import { logger } from "../../shared/utils/logger.js";
 import { ApiError } from "../../shared/utils/apiError.js";
@@ -119,4 +117,3 @@ export class UserService
     }
 }
 
-export const userService = new UserService( userRepository, cacheRepository );

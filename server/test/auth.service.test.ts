@@ -16,6 +16,7 @@ test("registerUser issues an OTP, stores registration data, and queues email", a
         getUserByEmail: async () => null, setRefreshToken: async () => true,
         createUser: async () => null, logout: async () => true, getUserById: async () => null,
         setUserPassword: async () => true, getUserByGoogleId: async () => null, loginWithGoogle: async () => null,
+        linkWithGoogle: async () => null,
     };
     const mail = { VerificationMail: async (data: unknown) => { calls.push(data); }, ResetPasswordMail: async () => {}, WellcomeMail: async () => {}, PasswordChangedMail: async () => {} };
     const service = new AuthService(cache, authRepository, mail, new OtpService(cache));

@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { asyncHandler } from "../../shared/utils/asyncHandler.js";
 import { ApiError } from "../../shared/utils/apiError.js";
 import { ApiResponse } from "../../shared/utils/apiResponse.js";
-import { userService } from "./user.service.js";
+import { userService } from "./user.instance.js";
 
 const getUserId = ( req: Request ): string =>
 {

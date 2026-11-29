@@ -8,9 +8,6 @@ import { Tokens } from "../../configs/env.js";
 import { ApiError } from "../../shared/utils/apiError.js";
 import { comparePassword, createHashData, createRowToken, hashPassword, ResetPasswordLink, safeEqual } from "../../constants.js";
 import { logger } from "../../shared/utils/logger.js";
-import { authRepository } from "../../repository/auth.repository.js";
-import { cacheRepository } from "../../repository/redis.repositoy.js";
-import { emailQueueRepository } from "../../repository/email_queue.repository.js";
 import type { ForgetPasswordInput, LoginInput, RegisterInput, ResendCodeInput, ResetPasswordInput, VerificationInput } from "./auth.validator.js";
 import { REGISTER_DATA_EXPIRY, RESET_TOKEN_EXPIRY, otpCooldownKey, otpKey, registerKey, resetTokenKey, userProfileCacheKey } from "../../shared/utils/redis.key.js";
 import { OtpService } from "./otp.service.js";
@@ -490,4 +487,3 @@ export class AuthService
 
 }
 
-export const authServices = new AuthService( cacheRepository, authRepository, emailQueueRepository, new OtpService( cacheRepository ) );
