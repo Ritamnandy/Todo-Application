@@ -398,60 +398,79 @@ export class AuthService
     async googleLogin ( data: GoogleOauthBody )
     {
         let isNewUser = false
+
         if ( !data.isEmailVerified )
         {
             throw ApiError.unauthorized( 'Google account email is not verified' )
         }
+
         let user = await this.authRepository.getUserByGoogleId( data.googleId )
+
         if ( !user )
         {
-            const findbyEmail = await this.authRepository.getUserByEmail( data.email )
-            if ( findbyEmail )
+            const existing = await this.authRepository.getUserByEmail( data.email )
+
+            if ( existing )
             {
-                throw ApiError.conflict( 'An account with this email already exists. Sign in and link Google from account settings.' )
+                if ( existing.googleId && existing.googleId !== data.googleId )
+                {
+                    throw ApiError.conflict( 'This email is linked to a different Google account' )
+                }
+                // linkWithGoogle should: set googleId, mark isVerified = true,
+                // and invalidate password/sessions if account was unverified
+                user = await this.authRepository.linkWithGoogle( existing.id, data.googleId )
+            } else
+            {
+                try
+                {
+                    user = await this.authRepository.loginWithGoogle( data )
+                    isNewUser = true
+                } catch ( error )
+                {
+                    user = await this.authRepository.getUserByGoogleId( data.googleId )
+                    if ( !user )
+                    {
+                        logger.error( { err: error }, 'Google signup failed' )
+                        throw ApiError.badRequest( 'Could not sign in with Google' )
+                    }
+                }
             }
-            try
-            {
-                user = await this.authRepository.loginWithGoogle( data )
-                isNewUser = true
-            } catch ( error )
-            {
-                // A concurrent first login may have created the same Google account.
-                user = await this.authRepository.getUserByGoogleId( data.googleId )
-                if ( !user ) throw error
-            }
+        }
+        if ( !user )
+        {
+            throw ApiError.badRequest( 'Could not sign in with Google,Please try again later' )
         }
 
-        // 8. Final safety check
-        if ( !user )
-        {
-            throw ApiError.badRequest( 'Could not sign in with Google' )
-        }
         if ( !user.isVerified )
         {
             throw ApiError.forbidden( 'This account is not verified' )
         }
 
-        // 9. Generate token pair
-        const { jwt, refresh } = this.createPayLoad( {
-            id: user.id,
-            email: user.email,
-        } )
+        const { jwt, refresh } = this.createPayLoad( { id: user.id, email: user.email } )
         const tokenPair = await this.genarateTokenPair( jwt, refresh )
         if ( !tokenPair )
         {
             throw ApiError.badRequest( 'Failed to generate token pair, please try again later' )
         }
-        const { accessToken, refreshToken } = tokenPair
+
         if ( isNewUser )
         {
-            await this.mailsService.WellcomeMail( {
-                name: user.fullName,
-                toEmail: user.email
-            } )
+            try
+            {
+                await this.mailsService.WellcomeMail(
+                    {
+                        name: user.fullName,
+                        toEmail: user.email
+                    }
+                )
+            } catch ( err )
+            {
+                logger.error( { userId: user.id, err }, 'Failed to send welcome mail' )
+            }
         }
+
         logger.info( { userId: user.id }, 'User logged in with Google' )
-        // 10. Return response
+
         return {
             success: true,
             message: 'User logged in successfully',
@@ -460,8 +479,8 @@ export class AuthService
                 name: user.fullName,
                 email: user.email,
                 avatar: user.profileImage,
-                accessToken: accessToken,
-                refreshToken: refreshToken
+                accessToken: tokenPair.accessToken,
+                refreshToken: tokenPair.refreshToken
             }
         }
     }

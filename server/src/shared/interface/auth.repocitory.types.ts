@@ -13,6 +13,7 @@ interface IUserRepository
     setUserPassword: ( userId: string, password: string ) => Promise<boolean>
     getUserByGoogleId: ( googleId: string ) => Promise<UserModel | null>
     loginWithGoogle: ( data: GoogleOauthBody ) => Promise<UserModel | null>
+    linkWithGoogle: ( userId: string, googleId: string ) => Promise<UserModel | null>
 }
 
 export type { IUserRepository }

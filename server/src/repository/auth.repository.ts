@@ -134,6 +134,27 @@ class AuthRepository implements IUserRepository
         }
     }
 
+    async linkWithGoogle ( userId: string, googleId: string )
+    {
+        try
+        {
+            return await prisma.user.update( {
+                where: {
+                    id: userId,
+                },
+                data: {
+                    googleId: googleId,
+                    isVerified: true,
+                    passwordHash: null,
+                }
+            } )
+        }
+        catch ( error )
+        {
+            this.handleError( error, 'linkWithGoogle' );
+        }
+    }
+
     async loginWithGoogle ( data: GoogleOauthBody )
     {
         try
@@ -145,7 +166,7 @@ class AuthRepository implements IUserRepository
                     fullName: data.name,
                     profileImage: data.profileImage,
                     isVerified: data.isEmailVerified,
-
+                    passwordHash: null,
                 }
             } )
 
